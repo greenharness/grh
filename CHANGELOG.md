@@ -5,6 +5,13 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.4
+
+- Pins skills 0.27.0 (was 0.26.0). merge-when-green has a docs-only
+  exemption: a PR that changes only docs/ or root *.md, in a repository with
+  no CI, merges without a check poll. An agent merges with a merge commit,
+  not a squash.
+
 ## v0.16.3
 
 - Pins skills 0.26.0 (was 0.25.0). worktree-task now says a rebase starts no
