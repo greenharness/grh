@@ -5,6 +5,13 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.6
+
+- Pins skills 0.28.0 (was 0.27.1). The plan-review and code-review seats
+  prefer sonnet and their launchers pass it; implementation-review and
+  interface-review stay on opus. browser-check prefers sonnet too. Every
+  agent still says `model: inherit`, so a root on another provider runs them.
+
 ## v0.16.5
 
 - Pins skills 0.27.1 (was 0.27.0). merge-when-green reads mergeStateStatus
