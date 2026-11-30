@@ -5,6 +5,13 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.7
+
+- Pins skills 0.29.0 (was 0.28.0). worktree-task reads `greenbelay board`
+  whole, a plan that resolves a programme ticket carries
+  `ticket: <map-repo>:<programme>/<id>`, and Land the plan claims that
+  ticket before the plan commit (greenharness/skills#63).
+
 ## v0.16.6
 
 - Pins skills 0.28.0 (was 0.27.1). The plan-review and code-review seats
