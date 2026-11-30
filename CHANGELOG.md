@@ -5,6 +5,14 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.8
+
+- Pins skills 0.30.0 (was 0.29.0). worktree-sweep no longer kills
+  `git worktree remove` at 120 s (which left large worktrees half-deleted),
+  finishes a removal a killed git interrupted, never acts on a worktree that
+  lost its own `.git`, and handles watchman cookie files
+  (greenharness/skills#64).
+
 ## v0.16.7
 
 - Pins skills 0.29.0 (was 0.28.0). worktree-task reads `greenbelay board`
