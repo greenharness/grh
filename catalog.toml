@@ -23,8 +23,8 @@
 # `enhances` edge points to an earlier entry; Catalog::checked refuses the rest.
 
 skills_repo = "greenharness/skills"
-skills_version = "0.29.0"
-skills_sha256 = "67cf2980860e4a0656e4f75bb5c6bef1ad1cc25ec66bf5e6b2234ec4c022d720"
+skills_version = "0.30.0"
+skills_sha256 = "236a3d4cc4a9627dc36ba2bc9d6b4c2ec453737a081823e171c62d713aec1407"
 foreign_markers = ["relais:begin"]
 order = ["decisions", "greengate", "greenbelay", "router", "conform", "greensummit", "workflow", "design"]
 
