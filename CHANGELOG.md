@@ -5,6 +5,17 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.9
+
+- Pins skills 0.31.0 (was 0.30.0). Rules that lived only in memory notes now
+  ship in the skills: tag-release lints at the version CI uses and keeps
+  dependency checks at release; worktree-task leaves a worktree's directory
+  before removing it, forbids `cp -r` of a worktree, stops builder forks at
+  F4 and keeps plan code spans on one line; code-review-language flags
+  blanket lint suppressions; code-review-react checks that tests select by
+  role; merge-when-green may delete a stale untracked `AGENTS.md` that blocks
+  a fast-forward (greenharness/skills#65, #66).
+
 ## v0.16.8
 
 - Pins skills 0.30.0 (was 0.29.0). worktree-sweep no longer kills
