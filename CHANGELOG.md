@@ -5,6 +5,14 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.10
+
+- Pins skills 0.31.1 (was 0.31.0). In a programme, the worktree-task Handoff,
+  merge-when-green and tag-release end a driver with the drive line
+  `resume <repo> <slug> drive: <ids>` instead of claiming one ticket with
+  `relais programme next --claim`; a session a driver started reports and
+  skips the claim (greenharness/skills#70).
+
 ## v0.16.9
 
 - Pins skills 0.31.0 (was 0.30.0). Rules that lived only in memory notes now
