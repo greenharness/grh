@@ -5,6 +5,8 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.11
+
 - Adds the experimental `beacon-sender` part (greenharness/beacon-sender
   v0.1.1). `grh install beacon-sender` installs it by name only. It sends
   greenbelay's beacons to the endpoint in `BEACON_SENDER_ENDPOINT`, which is
