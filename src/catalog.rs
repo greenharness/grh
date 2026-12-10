@@ -1038,6 +1038,27 @@ mod tests {
             .is_none());
     }
 
+    /// ADR-0101 relies on this: an experimental part (one that sends data off
+    /// the machine, for one) is installed only by name, never by `--all`.
+    /// Disjoint names hold by construction; the closure is what can break.
+    #[test]
+    fn install_all_in_the_shipped_catalog_reaches_no_experimental_part() {
+        let catalog = Catalog::load().unwrap();
+        // ADR-0101: the beacon sender turns beacons on, so naming it is the
+        // consent; it must stay an experiment.
+        assert!(
+            catalog.experimental_names().contains(&"beacon-sender"),
+            "beacon-sender must stay experimental (ADR-0101)"
+        );
+        let all = catalog.resolve(&catalog.all_names()).unwrap();
+        let experimental: Vec<&str> = all
+            .iter()
+            .filter(|p| p.is_experimental())
+            .map(|p| p.name())
+            .collect();
+        assert!(experimental.is_empty(), "--all reaches {experimental:?}");
+    }
+
     #[test]
     fn all_names_leave_out_an_unpublished_part() {
         let source = fixture(&["a", "b"], &[("a", &[], &[], &[]), ("b", &[], &[], &[])])
