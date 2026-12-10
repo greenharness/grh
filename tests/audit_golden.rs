@@ -258,7 +258,7 @@ fn audit_reproduces_the_goldens_recorded_from_0_2_0() {
         assert_eq!(got["hooks"], new["hooks"], "fixture {}: hooks", fx.name);
         assert_eq!(
             got["experimental"],
-            serde_json::json!(["router"]),
+            serde_json::json!(["router", "beacon-sender"]),
             "fixture {}: experimental",
             fx.name
         );

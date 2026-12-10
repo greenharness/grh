@@ -1663,7 +1663,8 @@ fn audit_rows_with_the_gate_installed_name_the_parts_by_the_catalog() {
             "router",
             "greensummit",
             "workflow",
-            "design"
+            "design",
+            "beacon-sender"
         ]
     );
     assert_eq!(rows[0].1, "already here", "{rows:?}");
@@ -2001,4 +2002,49 @@ fn an_adopted_integration_is_left_alone_when_the_binary_changes_and_the_command_
     assert!(!fx.log().contains("install --write"), "{}", fx.log());
     assert!(fx.receipt().contains("tool-install-adopted"));
     assert!(err(&output).contains("install --write"), "{}", err(&output));
+}
+
+/// The shipped catalog (no GRH_CATALOG): `install --all --dry-run` plans no
+/// experimental part, and names each one only in its `left out:` line.
+#[test]
+fn install_all_with_the_shipped_catalog_leaves_every_experiment_out() {
+    let home = tempfile::tempdir().unwrap();
+    let r = |s: &str| home.path().join(s).to_string_lossy().into_owned();
+    let output = Command::new(env!("CARGO_BIN_EXE_grh"))
+        .args(["install", "--all", "--dry-run"])
+        .current_dir(home.path())
+        .env_clear()
+        .env("HOME", home.path())
+        .env("XDG_STATE_HOME", r("state"))
+        .env("CLAUDE_CONFIG_DIR", r("claude"))
+        .env("GRH_BIN_DIR", r("bin"))
+        .env("PATH", "/usr/bin:/bin")
+        .env("NO_COLOR", "1")
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    assert_eq!(code(&output), 0, "{}", err(&output));
+    let text = format!("{}{}", out(&output), err(&output));
+    let left_out = text
+        .lines()
+        .find(|l| l.starts_with("left out: "))
+        .unwrap_or_else(|| panic!("no left-out line: {text}"));
+    let names: Vec<&str> = left_out
+        .trim_start_matches("left out: ")
+        .split(" (")
+        .next()
+        .unwrap()
+        .split(", ")
+        .collect();
+    assert!(
+        names.contains(&"beacon-sender"),
+        "beacon-sender must be left out of --all (ADR-0101): {text}"
+    );
+    for name in names {
+        let mentions = text.lines().filter(|l| l.contains(name)).count();
+        assert_eq!(
+            mentions, 1,
+            "{name} appears outside its left-out line: {text}"
+        );
+    }
 }

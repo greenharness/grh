@@ -56,6 +56,11 @@
       "part": "design",
       "reason": "no greenrack dependency",
       "verdict": "not useful"
+    },
+    {
+      "part": "beacon-sender",
+      "reason": "opt-in only: sends beacons off this machine (ADR-0101)",
+      "verdict": "not useful"
     }
   ],
   "profile": "team",

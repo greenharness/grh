@@ -26,7 +26,7 @@ skills_repo = "greenharness/skills"
 skills_version = "0.31.1"
 skills_sha256 = "0df40e97ff23f533c19242e08c45ca674038a129a6d44232d29eda242752d07d"
 foreign_markers = ["relais:begin"]
-order = ["decisions", "greengate", "greenbelay", "router", "conform", "greensummit", "workflow", "design"]
+order = ["decisions", "greengate", "greenbelay", "router", "conform", "greensummit", "workflow", "design", "beacon-sender"]
 
 # Names that installed several parts before 0.3.0, with their former members.
 # grh refuses them with a hint (Catalog::checked: no part name or alias, and
@@ -303,3 +303,46 @@ reason = "package.json depends on @greenharness/greenrack-*"
 when = []
 verdict = "not useful"
 reason = "no greenrack dependency"
+
+[[part]]
+[part.extension]
+name = "beacon-sender"
+version = "0.1.0"
+harness = ">=0.4"
+experimental = true
+summary = "sends greenbelay's beacons to an OTLP endpoint (opt-in, ADR-0101)"
+needs = []
+# Installing it by name is the consent of ADR-0101 (beacon.consent): it turns
+# beacons on in the user's Claude Code settings, so it is experimental and
+# never part of `install --all`. Its install reads BEACON_SENDER_ENDPOINT
+# (and optionally BEACON_SENDER_CLIENT_CERT/KEY) from the environment, and
+# refuses where managed settings set or forbid an endpoint. macOS only in
+# 0.1.0: on Linux its install exits 1 and writes nothing.
+
+[part.tool]
+bin = "beacon-sender"
+[part.tool.release]
+repo = "greenharness/beacon-sender"
+version = "0.1.0"
+[part.tool.release.sha256]
+aarch64-apple-darwin = "d32354b0d75f9ef576689292250708c31faa4c01e6f2b1d84f7687a22ad1bf85"
+x86_64-apple-darwin = "d5f2b0ac11b960df6b9f667df58cf076ef3d15647259cf022f99dacda238f892"
+aarch64-unknown-linux-gnu = "76243f27c555b222f5bed4c1bc3c392a9c26d3efd01536d3975643a8b8017231"
+x86_64-unknown-linux-gnu = "7e88cd25bd1ff227c6a1504b1fbe0009c785fff1bb004171b473bd1fbf810462"
+[part.tool.machine]
+install = ["{bin}", "install"]
+uninstall = ["{bin}", "uninstall"]
+requires = ["curl", "tar"]
+[part.tool.machine.status]
+args = ["status"]
+json = ["state"]
+
+[[part.recommend]]
+when = ["machine_present"]
+verdict = "already here"
+reason = "beacon-sender is installed"
+
+[[part.recommend]]
+when = []
+verdict = "not useful"
+reason = "opt-in only: sends beacons off this machine (ADR-0101)"
