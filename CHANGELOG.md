@@ -6,7 +6,7 @@ section is missing here.
 ## Unreleased
 
 - Adds the experimental `beacon-sender` part (greenharness/beacon-sender
-  v0.1.0). `grh install beacon-sender` installs it by name only. It sends
+  v0.1.1). `grh install beacon-sender` installs it by name only. It sends
   greenbelay's beacons to the endpoint in `BEACON_SENDER_ENDPOINT`, which is
   ADR-0101's opt-in route. `grh install --all` leaves it out, and two new
   tests check that `--all` never reaches an experimental part.
