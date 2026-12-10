@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 canonical: blue-factory:docs/plans/2026-12-10-beacon-sender-binary.md
 phases: [2]
 branch: feat/beacon-sender-part
@@ -18,3 +18,8 @@ on.
 ## Code review
 
 - grh: lang:rust (backend, platform, unix, tui, architect left out: one catalog entry and two tests, no code path changes)
+
+## Implementation review
+
+- implementation-review (opus): round 1 approve-with-changes. Fixed: a Decision-log entry for the tests that name the part (medium), the extra files named, the pointer at v0.1.1, the catalog comment at 0.1.x. Delta: approve.
+- lang:rust (sonnet): round 1 approve-with-changes (whole-word matching, the left-out format check, the unwrap), all fixed. Delta: approve.
