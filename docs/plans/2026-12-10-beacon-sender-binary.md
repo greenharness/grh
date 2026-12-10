@@ -23,3 +23,4 @@ on.
 
 - implementation-review (opus): round 1 approve-with-changes. Fixed: a Decision-log entry for the tests that name the part (medium), the extra files named, the pointer at v0.1.1, the catalog comment at 0.1.x. Delta: approve.
 - lang:rust (sonnet): round 1 approve-with-changes (whole-word matching, the left-out format check, the unwrap), all fixed. Delta: approve.
+- deny fix (serde_json 1.0.154 → 1.0.157, Cargo.lock only): implementation-review round 1 approve-with-changes, the one low recorded in the canonical Decision log; lang:rust keeps its Delta approve.
