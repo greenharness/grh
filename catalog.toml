@@ -317,7 +317,7 @@ needs = []
 # never part of `install --all`. Its install reads BEACON_SENDER_ENDPOINT
 # (and optionally BEACON_SENDER_CLIENT_CERT/KEY) from the environment, and
 # refuses where managed settings set or forbid an endpoint. macOS only in
-# 0.1.0: on Linux its install exits 1 and writes nothing.
+# 0.1.x: on Linux its install exits 1 and writes nothing.
 
 [part.tool]
 bin = "beacon-sender"

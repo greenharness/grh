@@ -2029,19 +2029,23 @@ fn install_all_with_the_shipped_catalog_leaves_every_experiment_out() {
         .lines()
         .find(|l| l.starts_with("left out: "))
         .unwrap_or_else(|| panic!("no left-out line: {text}"));
-    let names: Vec<&str> = left_out
+    let (listed, _why) = left_out
         .trim_start_matches("left out: ")
-        .split(" (")
-        .next()
-        .unwrap()
-        .split(", ")
-        .collect();
+        .rsplit_once(" (")
+        .unwrap_or_else(|| panic!("the left-out line lost its \" (\" reason: {left_out}"));
+    let names: Vec<&str> = listed.split(", ").collect();
     assert!(
         names.contains(&"beacon-sender"),
         "beacon-sender must be left out of --all (ADR-0101): {text}"
     );
     for name in names {
-        let mentions = text.lines().filter(|l| l.contains(name)).count();
+        let mentions = text
+            .lines()
+            .filter(|l| {
+                l.split(|c: char| !(c.is_alphanumeric() || c == '-'))
+                    .any(|word| word == name)
+            })
+            .count();
         assert_eq!(
             mentions, 1,
             "{name} appears outside its left-out line: {text}"
