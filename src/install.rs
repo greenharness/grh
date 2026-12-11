@@ -350,11 +350,39 @@ pub fn run(cat: &Catalog, opts: &Opts) -> Result<(), Exit> {
     }
 }
 
+/// Whether the catalog's `pinned` release should replace the binary placed at
+/// `recorded` (empty: placed by an older grh, which kept no version, so the
+/// pin is fetched once). A recorded release newer than the pin stays.
+fn pin_is_newer(recorded: &str, pinned: &str) -> bool {
+    fn parts(v: &str) -> Option<Vec<u64>> {
+        v.trim_start_matches('v')
+            .split('.')
+            .map(|n| n.parse().ok())
+            .collect()
+    }
+    if recorded.is_empty() {
+        return true;
+    }
+    match (parts(recorded), parts(pinned)) {
+        (Some(mut have), Some(mut want)) => {
+            let len = have.len().max(want.len());
+            have.resize(len, 0);
+            want.resize(len, 0);
+            have < want
+        }
+        // A version this cannot order is left alone, never downgraded.
+        _ => false,
+    }
+}
+
 /// The part's binary, and whether it replaced one the receipt recorded under
 /// another name.
 struct FoundBinary {
     path: PathBuf,
     replaced: bool,
+    /// The recorded binary was older than the pinned release and was fetched
+    /// again in place: the part's integrations run their install again.
+    upgraded: bool,
     /// Earlier copies and rows to delete once the new binary and its
     /// integrations are in place.
     superseded: Vec<Superseded>,
@@ -388,11 +416,13 @@ impl Run<'_> {
             failures.push(e);
         };
         let mut rebinned = false;
+        let mut upgraded = false;
         let mut superseded: Vec<Superseded> = Vec::new();
         let bin = if part.bin().is_some() {
             match self.binary(part) {
                 Ok(found) => {
                     rebinned = found.replaced;
+                    upgraded = found.upgraded;
                     superseded = found.superseded;
                     Some(found.path)
                 }
@@ -411,12 +441,21 @@ impl Run<'_> {
             }
             let repo = self.repo.clone();
             if let Some(machine) = part.machine() {
-                if let Err(e) = self.integrate(part, Level::Machine, None, bin, machine, rebinned) {
+                if let Err(e) = self.integrate(
+                    part,
+                    Level::Machine,
+                    None,
+                    bin,
+                    machine,
+                    (rebinned, upgraded),
+                ) {
                     note(&self.ui, e);
                 }
             }
             if let (Some(r), Some(repo)) = (part.repo_level(), repo) {
-                if let Err(e) = self.integrate(part, Level::Repo, Some(&repo), bin, r, rebinned) {
+                if let Err(e) =
+                    self.integrate(part, Level::Repo, Some(&repo), bin, r, (rebinned, upgraded))
+                {
                     note(&self.ui, e);
                 }
             }
@@ -463,6 +502,8 @@ impl Run<'_> {
             return Err(Exit::Failed(format!("{} names no binary", part.name())));
         };
         let mut replaced = false;
+        let mut upgrading = false;
+        let mut kept: Option<PathBuf> = None;
         let mut superseded: Vec<Superseded> = Vec::new();
         if let Some((path, placed)) = recorded_bin(&self.store.receipt, part) {
             let done = self.store.receipt.entries.iter().any(|e| {
@@ -482,12 +523,40 @@ impl Run<'_> {
                     return Ok(FoundBinary {
                         path: promoted,
                         replaced: false,
+                        upgraded: false,
                         superseded: Vec::new(),
                     });
                 }
             }
             let stale = placed && path.file_name().is_some_and(|n| n != name);
-            if done && path.exists() && !stale {
+            // A binary grh placed at an older release than the catalog pins is
+            // fetched again over itself; one at the pinned release, a newer
+            // one, or one grh did not place stays.
+            let (have, sha) = self.recorded_placed(part, &path);
+            upgrading = placed
+                && done
+                && path.exists()
+                && !stale
+                && part
+                    .release()
+                    .is_some_and(|r| pin_is_newer(&have, &r.version))
+                && std::fs::read(&path).is_ok_and(|b| !sha.is_empty() && sha256_hex(&b) == sha);
+            if placed && done && path.exists() && !stale && !upgrading {
+                if let Some(r) = part.release() {
+                    if pin_is_newer(&have, &r.version) {
+                        self.sum.gap(
+                            &format!(
+                                "{name}: {} changed since grh placed it, so {} was not fetched over it",
+                                path.display(),
+                                r.version
+                            ),
+                            &format!("remove it, then grh install {}", part.name()),
+                        );
+                    }
+                }
+            }
+            kept = upgrading.then(|| path.clone());
+            if done && path.exists() && !stale && !upgrading {
                 let how = if placed { "placed by grh" } else { "adopted" };
                 self.ui
                     .ok(&format!("{name}: {} ({how}, unchanged)", path.display()));
@@ -495,13 +564,20 @@ impl Run<'_> {
                 return Ok(FoundBinary {
                     path,
                     replaced: false,
+                    upgraded: false,
                     superseded,
                 });
             }
             replaced = stale;
             superseded = self.retire_recorded_binaries(part)?;
         }
-        if let Some(found) = dispatch::find(name) {
+        // An upgrade replaces the binary grh placed: the copy on PATH is it.
+        let on_path = if upgrading {
+            None
+        } else {
+            dispatch::find(name)
+        };
+        if let Some(found) = on_path {
             let path = absolute(&found);
             let idx = self.store.begin(Entry::machine(
                 part.name(),
@@ -516,6 +592,7 @@ impl Run<'_> {
             return Ok(FoundBinary {
                 path,
                 replaced,
+                upgraded: false,
                 superseded,
             });
         }
@@ -537,6 +614,7 @@ impl Run<'_> {
             Kind::BinaryPlaced {
                 path: dir.join(name).to_string_lossy().into_owned(),
                 sha256: String::new(),
+                version: version.clone(),
                 keep_binary: keep_binary.clone(),
             },
         ))?;
@@ -547,23 +625,72 @@ impl Run<'_> {
                 // Nothing was written: the pending step did not happen.
                 self.store.receipt.entries.remove(idx);
                 self.store.save()?;
+                if let Some(path) = kept {
+                    // The binary in place still works: keep it and say so.
+                    self.sum.gap(
+                        &format!(
+                            "{name}: could not fetch {version} ({}); kept {}",
+                            text(&e),
+                            path.display()
+                        ),
+                        &format!("grh install {}", part.name()),
+                    );
+                    self.ui.warn(&format!("{name}: kept {}", path.display()));
+                    return Ok(FoundBinary {
+                        path,
+                        replaced: false,
+                        upgraded: false,
+                        superseded,
+                    });
+                }
                 return Err(e);
             }
         };
         self.store.receipt.entries[idx].kind = Kind::BinaryPlaced {
             path: placed.path.to_string_lossy().into_owned(),
             sha256: placed.sha256,
+            version: version.clone(),
             keep_binary,
         };
         self.store.done(idx)?;
         self.forget_earlier_binary_rows(part, &placed.path, idx)?;
         self.ui
             .ok(&format!("{name}: placed {}", placed.path.display()));
+        if upgrading {
+            self.ui.ok(&format!(
+                "{name}: upgraded to {version} ({})",
+                placed.path.display()
+            ));
+        }
         Ok(FoundBinary {
             path: placed.path,
             replaced,
+            upgraded: upgrading,
             superseded,
         })
+    }
+
+    /// The release version and sha256 the receipt records for the binary at
+    /// `path`; the version is empty for a row an older grh wrote.
+    fn recorded_placed(&self, part: &Part, path: &Path) -> (String, String) {
+        let path = path.to_string_lossy();
+        self.store
+            .receipt
+            .entries
+            .iter()
+            .rev()
+            .find_map(|e| match &e.kind {
+                Kind::BinaryPlaced {
+                    path: p,
+                    version,
+                    sha256,
+                    ..
+                } if part.answers_to(&e.part) && **p == *path => {
+                    Some((version.clone(), sha256.clone()))
+                }
+                _ => None,
+            })
+            .unwrap_or_default()
     }
 
     /// The new binary's row replaces earlier rows at the same path; rows for
@@ -857,17 +984,21 @@ impl Run<'_> {
             return Ok(None);
         };
         let Kind::BinaryPlaced {
-            path, keep_binary, ..
+            path,
+            keep_binary,
+            version,
+            ..
         } = &self.store.receipt.entries[idx].kind
         else {
             return Ok(None);
         };
-        let (path, keep_binary) = (path.clone(), keep_binary.clone());
+        let (path, keep_binary, version) = (path.clone(), keep_binary.clone(), version.clone());
         let bytes =
             std::fs::read(&path).map_err(|e| Exit::Failed(format!("cannot read {path}: {e}")))?;
         self.store.receipt.entries[idx].kind = Kind::BinaryPlaced {
             path: path.clone(),
             sha256: sha256_hex(&bytes),
+            version,
             keep_binary,
         };
         self.store.done(idx)?;
@@ -882,7 +1013,7 @@ impl Run<'_> {
         repo: Option<&Path>,
         bin: &Path,
         integ: &ToolLevel,
-        rebinned: bool,
+        (rebinned, upgraded): (bool, bool),
     ) -> Result<(), Exit> {
         let which = if level == Level::Machine {
             "machine"
@@ -931,7 +1062,9 @@ impl Run<'_> {
                         && e.state == State::Done
                 });
                 if known {
-                    if let Some(idx) = self.stale_tool_install(part, level, repo, bin, integ) {
+                    if let Some(idx) =
+                        self.stale_tool_install(part, level, repo, bin, integ, upgraded)
+                    {
                         return self.refresh_integration(part, level, repo, bin, integ, idx);
                     }
                     self.ui
@@ -1033,7 +1166,8 @@ impl Run<'_> {
     }
 
     /// The index of the grh-owned, done ToolInstall of this scope whose
-    /// recorded install or undo command names a different binary than `bin`.
+    /// recorded install or undo command names a different binary than `bin`, or
+    /// any such entry when the binary was just upgraded in place.
     fn stale_tool_install(
         &self,
         part: &Part,
@@ -1041,6 +1175,7 @@ impl Run<'_> {
         repo: Option<&Path>,
         bin: &Path,
         integ: &ToolLevel,
+        upgraded: bool,
     ) -> Option<usize> {
         let differs = |recorded: &[String], template: &[String]| {
             let current = subst(template, bin);
@@ -1053,7 +1188,9 @@ impl Run<'_> {
             same_scope(e, part, level, repo)
                 && e.state == State::Done
                 && matches!(&e.kind, Kind::ToolInstall { argv, undo_argv, .. }
-                    if differs(argv, &integ.install) || differs(undo_argv, &integ.uninstall))
+                    if upgraded
+                        || differs(argv, &integ.install)
+                        || differs(undo_argv, &integ.uninstall))
         })
     }
 
@@ -1347,5 +1484,24 @@ mod command_tests {
             install_command(&Opts { yes: true, ..all }),
             "grh install --all --repo --yes"
         );
+    }
+}
+
+#[cfg(test)]
+mod pin_tests {
+    use super::pin_is_newer;
+
+    #[test]
+    fn a_pin_replaces_an_older_or_unrecorded_release_only() {
+        assert!(pin_is_newer("0.1.1", "0.1.2"));
+        assert!(pin_is_newer("0.9.0", "0.10.0"));
+        assert!(pin_is_newer("", "0.1.2"));
+        assert!(!pin_is_newer("0.1.2", "0.1.2"));
+        assert!(!pin_is_newer("0.2.0", "0.1.2"));
+        assert!(!pin_is_newer("nightly", "0.1.2"));
+        assert!(!pin_is_newer("1.3.0-rc1", "0.1.2"));
+        assert!(!pin_is_newer("1.0.0-rc1", "1.0.0"));
+        assert!(!pin_is_newer("1.0", "1.0.0"));
+        assert!(pin_is_newer("1.0", "1.0.1"));
     }
 }
