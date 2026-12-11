@@ -307,7 +307,7 @@ reason = "no greenrack dependency"
 [[part]]
 [part.extension]
 name = "beacon-sender"
-version = "0.1.1"
+version = "0.1.2"
 harness = ">=0.4"
 experimental = true
 summary = "sends greenbelay's beacons to an OTLP endpoint (opt-in, ADR-0101)"
@@ -323,12 +323,12 @@ needs = []
 bin = "beacon-sender"
 [part.tool.release]
 repo = "greenharness/beacon-sender"
-version = "0.1.1"
+version = "0.1.2"
 [part.tool.release.sha256]
-aarch64-apple-darwin = "f994bb05152646548b01247c1056f8aee9c6be0b05867fa7dc9e1a2be3a5b754"
-x86_64-apple-darwin = "eb5694797f839481cae5ce2a0607a2918588eaf2eb456523bc0c747ac920e741"
-aarch64-unknown-linux-gnu = "c11ebd8bd2c7e351f8c5c10b18cf93ba51946d2aa7db7a09d953ec5348dced7b"
-x86_64-unknown-linux-gnu = "44e3c014a770b931048caacdd2abfe2280cc1efe4ba509b28b59d4166994b437"
+aarch64-apple-darwin = "93e0f3fbd131578d8d11255bb590318a52aa8b739986cff2461d43f99187d7a6"
+x86_64-apple-darwin = "b7afd9c362da971dea9c6e4354bc3bbd27f00173e9e318107bb872086a326b91"
+aarch64-unknown-linux-gnu = "88fa5c856e82328ab0ca3f090eb8c3375e6fbbbdee49211e9429aa88c5d1589f"
+x86_64-unknown-linux-gnu = "83c9f839f3b326ce0896b706751fb916ae8345a5cb62df319a0e73d4a0cb809d"
 [part.tool.machine]
 install = ["{bin}", "install"]
 uninstall = ["{bin}", "uninstall"]
