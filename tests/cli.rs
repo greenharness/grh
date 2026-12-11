@@ -2052,3 +2052,50 @@ fn install_all_with_the_shipped_catalog_leaves_every_experiment_out() {
         );
     }
 }
+
+#[test]
+fn an_install_over_an_older_placed_binary_replaces_it_and_runs_the_machine_step() {
+    let fx = Fx::new();
+    assert_eq!(
+        code(&fx.grh("work", &[], &["install", "guardrails", "--yes"])),
+        0
+    );
+    let bin = fx.p("bin/amont-agent");
+    let old = "#!/bin/sh\necho old\n";
+    executable(&bin, old);
+    let receipt = fx
+        .receipt()
+        .replace("\"version\": \"1.0.0\"", "\"version\": \"0.9.0\"");
+    assert!(receipt.contains("0.9.0"), "{receipt}");
+    fs::write(fx.p("state/grh/receipt.json"), receipt).unwrap();
+    let installs = fx.log().matches("install --write").count();
+    let output = fx.grh("work", &[], &["install", "guardrails", "--yes"]);
+    assert_eq!(code(&output), 0, "{}", err(&output));
+    assert_eq!(fs::read(&bin).unwrap(), FAKE.as_bytes());
+    let said = format!("{}{}", out(&output), err(&output));
+    assert!(said.contains("upgraded to 1.0.0"), "{said}");
+    assert_eq!(fx.log().matches("install --write").count(), installs + 1);
+    assert!(!fx.log().contains("uninstall"), "{}", fx.log());
+    assert!(fx.receipt().contains("\"version\": \"1.0.0\""));
+    assert!(!fx.receipt().contains("0.9.0"));
+    assert!(fx.receipt().contains("tool-install"));
+    assert!(!fx.receipt().contains("binary-adopted"));
+}
+
+#[test]
+fn an_install_over_a_newer_placed_binary_leaves_it() {
+    let fx = Fx::new();
+    assert_eq!(
+        code(&fx.grh("work", &[], &["install", "guardrails", "--yes"])),
+        0
+    );
+    let bin = fx.p("bin/amont-agent");
+    executable(&bin, "#!/bin/sh\necho newer\n");
+    let receipt = fx
+        .receipt()
+        .replace("\"version\": \"1.0.0\"", "\"version\": \"2.0.0\"");
+    fs::write(fx.p("state/grh/receipt.json"), receipt).unwrap();
+    let output = fx.grh("work", &[], &["install", "guardrails", "--yes"]);
+    assert_eq!(code(&output), 0, "{}", err(&output));
+    assert_eq!(fs::read(&bin).unwrap(), b"#!/bin/sh\necho newer\n");
+}

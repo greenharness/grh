@@ -115,6 +115,10 @@ pub enum Kind {
     BinaryPlaced {
         path: String,
         sha256: String,
+        /// The release version this binary was fetched at, so a later install
+        /// can tell a pin that moved. An entry from an older grh has none.
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        version: String,
         /// The part's `keep_binary` at install time, so uninstall can ask it
         /// without the manifest.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -499,6 +503,7 @@ mod tests {
             Kind::BinaryPlaced {
                 path: "/b/greentopo".into(),
                 sha256: "01".into(),
+                version: "1.2.3".into(),
                 keep_binary: None,
             },
             Kind::BinaryAdopted {
