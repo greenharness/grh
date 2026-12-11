@@ -10,12 +10,20 @@ use grh::skills::Bundle;
 #[test]
 #[ignore = "downloads the pinned skills tarball"]
 fn every_listed_skill_and_agent_is_in_the_pinned_tarball() {
+    // The pin, from GitHub: not a mirror a developer's environment names.
+    std::env::remove_var("GRH_RELEASE_BASE");
     let catalog = Catalog::load().expect("the shipped catalog loads");
-    let bundle = Bundle::fetch(&catalog).unwrap_or_else(|e| panic!("fetching the pin: {e:?}"));
+    eprintln!(
+        "fetching skills {} from {}",
+        catalog.skills_version, catalog.skills_repo
+    );
+    let bundle = Bundle::fetch(&catalog).unwrap_or_else(|e| {
+        panic!("could not fetch or verify the pinned skills tarball (not catalog drift): {e:?}")
+    });
     let missing = bundle.missing(&catalog);
     assert!(
         missing.is_empty(),
-        "catalog.toml lists what skills {} does not hold:\n{}",
+        "catalog drift: catalog.toml lists what skills {} does not hold:\n{}\nfix catalog.toml or bump skills_version and skills_sha256",
         catalog.skills_version,
         missing.join("\n")
     );

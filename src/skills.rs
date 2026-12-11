@@ -429,6 +429,17 @@ mod tests {
     }
 
     #[test]
+    fn missing_is_empty_exactly_when_files_for_succeeds() {
+        let e = env();
+        let bad = Part::bundled("p".into(), "s".into(), vec!["alp".into()], vec![]);
+        for part in [&e.part, &bad] {
+            let ok = e.bundle.files_for(part).is_ok();
+            let none = e.bundle.missing(&catalog_of(vec![part.clone()])).is_empty();
+            assert_eq!(ok, none, "{}", part.name());
+        }
+    }
+
+    #[test]
     fn a_listed_skill_or_agent_the_tarball_lacks_is_named() {
         let e = env();
         let part = Part::bundled(
