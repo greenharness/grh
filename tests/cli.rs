@@ -2092,7 +2092,8 @@ fn an_install_over_a_newer_placed_binary_leaves_it() {
         0
     );
     let bin = fx.p("bin/amont-agent");
-    executable(&bin, "#!/bin/sh\necho newer\n");
+    let before = fs::read(&bin).unwrap();
+    let installs = fx.log().matches("install --write").count();
     let receipt = fx
         .receipt()
         .replace("\"version\": \"1.0.0\"", "\"version\": \"2.0.0\"");
@@ -2100,7 +2101,9 @@ fn an_install_over_a_newer_placed_binary_leaves_it() {
     fs::write(fx.p("state/grh/receipt.json"), receipt).unwrap();
     let output = fx.grh("work", &[], &["install", "guardrails", "--yes"]);
     assert_eq!(code(&output), 0, "{}", err(&output));
-    assert_eq!(fs::read(&bin).unwrap(), b"#!/bin/sh\necho newer\n");
+    assert_eq!(fs::read(&bin).unwrap(), before);
+    assert!(!format!("{}{}", out(&output), err(&output)).contains("upgraded"));
+    assert_eq!(fx.log().matches("install --write").count(), installs);
 }
 
 #[test]
@@ -2119,6 +2122,8 @@ fn a_placed_binary_edited_since_is_not_replaced_by_an_upgrade() {
     let output = fx.grh("work", &[], &["install", "guardrails", "--yes"]);
     assert_eq!(code(&output), 0, "{}", err(&output));
     assert_eq!(fs::read(&bin).unwrap(), b"#!/bin/sh\necho mine\n");
+    let said = format!("{}{}", out(&output), err(&output));
+    assert!(said.contains("changed since grh placed it"), "{said}");
 }
 
 #[test]
@@ -2143,4 +2148,25 @@ fn a_row_without_a_version_is_upgraded_once_and_then_recorded() {
     let again = fx.grh("work", &[], &["install", "guardrails", "--yes"]);
     assert_eq!(code(&again), 0, "{}", err(&again));
     assert_eq!(fx.log().matches("install --write").count(), installs + 1);
+}
+
+#[test]
+fn a_failed_upgrade_fetch_keeps_the_working_binary_and_its_row() {
+    let fx = Fx::new();
+    assert_eq!(
+        code(&fx.grh("work", &[], &["install", "guardrails", "--yes"])),
+        0
+    );
+    let bin = fx.p("bin/amont-agent");
+    let before = fs::read(&bin).unwrap();
+    let receipt = fx
+        .receipt()
+        .replace("\"version\": \"1.0.0\"", "\"version\": \"0.9.0\"");
+    fs::write(fx.p("state/grh/receipt.json"), receipt).unwrap();
+    fs::remove_dir_all(fx.p("rel/fredericrous/amont-agent")).unwrap();
+    let output = fx.grh("work", &[], &["install", "guardrails", "--yes"]);
+    let said = format!("{}{}", out(&output), err(&output));
+    assert_eq!(fs::read(&bin).unwrap(), before, "{said}");
+    assert!(said.contains("could not fetch 1.0.0"), "{said}");
+    assert!(fx.receipt().contains("\"version\": \"0.9.0\""));
 }
