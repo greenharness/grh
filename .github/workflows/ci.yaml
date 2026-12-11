@@ -80,6 +80,8 @@ jobs:
             exit 0
           fi
           exit "$code"
+      - name: catalog matches the pinned skills tarball
+        run: cargo test --locked --test catalog_tarball -- --ignored
 
   msrv:
     if: github.event_name != 'schedule'

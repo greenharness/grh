@@ -22,7 +22,9 @@ build:
 fmt:
 	$(CARGO) fmt --all
 
-## Re-download every pinned manifest and compare it with its pin and copy.
+## Re-download every pinned manifest and compare it with its pin and copy,
+## then the pinned skills tarball against the skills and agents the catalog lists.
 ## Needs the network, so it is not part of `check`; CI runs it in its own job.
 pins-check:
 	$(CARGO) run --locked --example pins -- check
+	$(CARGO) test --locked --test catalog_tarball -- --ignored

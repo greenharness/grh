@@ -94,6 +94,29 @@ impl Bundle {
         )
     }
 
+    /// Everything a part of `catalog` lists that this bundle does not hold,
+    /// as `part: skills/<name>/` or `part: agents/<name>.md`; empty when the
+    /// catalog and the release agree (what `files_for` needs at install).
+    pub fn missing(&self, catalog: &Catalog) -> Vec<String> {
+        let mut out = Vec::new();
+        for part in &catalog.parts {
+            let pname = part.name();
+            for name in part.bundle_skills() {
+                let prefix = format!("skills/{name}/");
+                if !self.files.keys().any(|p| p.starts_with(&prefix)) {
+                    out.push(format!("{pname}: {prefix}"));
+                }
+            }
+            for name in part.bundle_agents() {
+                let path = format!("agents/{name}.md");
+                if !self.files.contains_key(&path) {
+                    out.push(format!("{pname}: {path}"));
+                }
+            }
+        }
+        out
+    }
+
     /// The (relative path, bytes) of everything `part` places.
     fn files_for(&self, part: &Part) -> Result<Vec<(&str, &[u8])>, Exit> {
         let mut out = Vec::new();
@@ -384,6 +407,40 @@ mod tests {
             part,
             _tmp: tmp,
         }
+    }
+
+    fn catalog_of(parts: Vec<Part>) -> Catalog {
+        Catalog {
+            skills_repo: "r".into(),
+            skills_version: "0.1.0".into(),
+            skills_sha256: "x".into(),
+            retired_names: Default::default(),
+            audit: Default::default(),
+            foreign_markers: vec![],
+            order: vec![],
+            parts,
+        }
+    }
+
+    #[test]
+    fn a_catalog_the_tarball_holds_has_nothing_missing() {
+        let e = env();
+        assert!(e.bundle.missing(&catalog_of(vec![e.part])).is_empty());
+    }
+
+    #[test]
+    fn a_listed_skill_or_agent_the_tarball_lacks_is_named() {
+        let e = env();
+        let part = Part::bundled(
+            "p".into(),
+            "s".into(),
+            vec!["alpha".into(), "gone-skill".into()],
+            vec!["rev".into(), "gone-agent".into()],
+        );
+        assert_eq!(
+            e.bundle.missing(&catalog_of(vec![part])),
+            ["p: skills/gone-skill/", "p: agents/gone-agent.md"]
+        );
     }
 
     fn marks() -> Vec<String> {
