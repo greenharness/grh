@@ -5,6 +5,15 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.13
+
+- `grh install <part>` now upgrades a part whose binary grh placed at an older
+  release than the catalog pins: it fetches the pinned binary over the old one
+  and runs the part's machine step again, with no uninstall, so a sender's
+  unsent queue survives. A binary you edited, or one at a newer release, is
+  left alone and reported. A part installed by an older grh is fetched once
+  to record its version.
+
 ## v0.16.12
 
 - Updates the `beacon-sender` part to v0.1.2. When the beacon endpoint is on
