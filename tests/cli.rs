@@ -2065,8 +2065,10 @@ fn an_install_over_an_older_placed_binary_replaces_it_and_runs_the_machine_step(
     executable(&bin, old);
     let receipt = fx
         .receipt()
-        .replace("\"version\": \"1.0.0\"", "\"version\": \"0.9.0\"");
+        .replace("\"version\": \"1.0.0\"", "\"version\": \"0.9.0\"")
+        .replace(&sha256_hex(FAKE.as_bytes()), &sha256_hex(old.as_bytes()));
     assert!(receipt.contains("0.9.0"), "{receipt}");
+    assert!(receipt.contains(&sha256_hex(old.as_bytes())), "{receipt}");
     fs::write(fx.p("state/grh/receipt.json"), receipt).unwrap();
     let installs = fx.log().matches("install --write").count();
     let output = fx.grh("work", &[], &["install", "guardrails", "--yes"]);
@@ -2094,8 +2096,51 @@ fn an_install_over_a_newer_placed_binary_leaves_it() {
     let receipt = fx
         .receipt()
         .replace("\"version\": \"1.0.0\"", "\"version\": \"2.0.0\"");
+    assert!(receipt.contains("2.0.0"), "{receipt}");
     fs::write(fx.p("state/grh/receipt.json"), receipt).unwrap();
     let output = fx.grh("work", &[], &["install", "guardrails", "--yes"]);
     assert_eq!(code(&output), 0, "{}", err(&output));
     assert_eq!(fs::read(&bin).unwrap(), b"#!/bin/sh\necho newer\n");
+}
+
+#[test]
+fn a_placed_binary_edited_since_is_not_replaced_by_an_upgrade() {
+    let fx = Fx::new();
+    assert_eq!(
+        code(&fx.grh("work", &[], &["install", "guardrails", "--yes"])),
+        0
+    );
+    let bin = fx.p("bin/amont-agent");
+    executable(&bin, "#!/bin/sh\necho mine\n");
+    let receipt = fx
+        .receipt()
+        .replace("\"version\": \"1.0.0\"", "\"version\": \"0.9.0\"");
+    fs::write(fx.p("state/grh/receipt.json"), receipt).unwrap();
+    let output = fx.grh("work", &[], &["install", "guardrails", "--yes"]);
+    assert_eq!(code(&output), 0, "{}", err(&output));
+    assert_eq!(fs::read(&bin).unwrap(), b"#!/bin/sh\necho mine\n");
+}
+
+#[test]
+fn a_row_without_a_version_is_upgraded_once_and_then_recorded() {
+    let fx = Fx::new();
+    assert_eq!(
+        code(&fx.grh("work", &[], &["install", "guardrails", "--yes"])),
+        0
+    );
+    let mut doc: serde_json::Value = serde_json::from_str(&fx.receipt()).unwrap();
+    for e in doc["entries"].as_array_mut().unwrap() {
+        if let Some(placed) = e["kind"].get_mut("binary-placed") {
+            placed.as_object_mut().unwrap().remove("version");
+        }
+    }
+    fs::write(fx.p("state/grh/receipt.json"), doc.to_string()).unwrap();
+    let installs = fx.log().matches("install --write").count();
+    let output = fx.grh("work", &[], &["install", "guardrails", "--yes"]);
+    assert_eq!(code(&output), 0, "{}", err(&output));
+    assert_eq!(fx.log().matches("install --write").count(), installs + 1);
+    assert!(fx.receipt().contains("\"version\": \"1.0.0\""));
+    let again = fx.grh("work", &[], &["install", "guardrails", "--yes"]);
+    assert_eq!(code(&again), 0, "{}", err(&again));
+    assert_eq!(fx.log().matches("install --write").count(), installs + 1);
 }

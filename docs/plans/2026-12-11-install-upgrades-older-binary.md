@@ -17,9 +17,13 @@ sender's unsent queue) and left the machine step undone.
   older than the pin (or unrecorded) is fetched again over itself, skipping
   the PATH adoption that would otherwise take the old file. A recorded version
   equal to or newer than the pin, an adopted binary, stays.
+- Guards: the file must still hash to the recorded sha256 (else a gap, file
+  kept); a version that does not parse as dotted numbers is never replaced; a
+  failed fetch keeps the working binary and records a gap.
 - The machine and repo integrations then run their install again (the
-  existing `refresh_integration` path), so the part is complete without an
-  uninstall.
+  existing `refresh_integration` path) when grh owns that tool install, so
+  the part is complete without an uninstall. A level recorded only as
+  adopted (not grh's) stays as it is.
 
 ## Verification
 

@@ -365,7 +365,8 @@ fn pin_is_newer(recorded: &str, pinned: &str) -> bool {
     }
     match (parts(recorded), parts(pinned)) {
         (Some(have), Some(want)) => have < want,
-        _ => recorded != pinned,
+        // A version this cannot order is left alone, never downgraded.
+        _ => false,
     }
 }
 
@@ -497,6 +498,7 @@ impl Run<'_> {
         };
         let mut replaced = false;
         let mut upgrading = false;
+        let mut kept: Option<PathBuf> = None;
         let mut superseded: Vec<Superseded> = Vec::new();
         if let Some((path, placed)) = recorded_bin(&self.store.receipt, part) {
             let done = self.store.receipt.entries.iter().any(|e| {
@@ -525,13 +527,30 @@ impl Run<'_> {
             // A binary grh placed at an older release than the catalog pins is
             // fetched again over itself; one at the pinned release, a newer
             // one, or one grh did not place stays.
+            let (have, sha) = self.recorded_placed(part, &path);
             upgrading = placed
                 && done
                 && path.exists()
                 && !stale
                 && part
                     .release()
-                    .is_some_and(|r| pin_is_newer(&self.recorded_version(part, &path), &r.version));
+                    .is_some_and(|r| pin_is_newer(&have, &r.version))
+                && std::fs::read(&path).is_ok_and(|b| sha.is_empty() || sha256_hex(&b) == sha);
+            if placed && done && path.exists() && !stale && !upgrading {
+                if let Some(r) = part.release() {
+                    if pin_is_newer(&have, &r.version) {
+                        self.sum.gap(
+                            &format!(
+                                "{name}: {} changed since grh placed it, so {} was not fetched over it",
+                                path.display(),
+                                r.version
+                            ),
+                            &format!("remove it, then grh install {}", part.name()),
+                        );
+                    }
+                }
+            }
+            kept = upgrading.then(|| path.clone());
             if done && path.exists() && !stale && !upgrading {
                 let how = if placed { "placed by grh" } else { "adopted" };
                 self.ui
@@ -601,6 +620,24 @@ impl Run<'_> {
                 // Nothing was written: the pending step did not happen.
                 self.store.receipt.entries.remove(idx);
                 self.store.save()?;
+                if let Some(path) = kept {
+                    // The binary in place still works: keep it and say so.
+                    self.sum.gap(
+                        &format!(
+                            "{name}: could not fetch {version} ({}); kept {}",
+                            text(&e),
+                            path.display()
+                        ),
+                        &format!("grh install {}", part.name()),
+                    );
+                    self.ui.warn(&format!("{name}: kept {}", path.display()));
+                    return Ok(FoundBinary {
+                        path,
+                        replaced: false,
+                        upgraded: false,
+                        superseded,
+                    });
+                }
                 return Err(e);
             }
         };
@@ -628,9 +665,9 @@ impl Run<'_> {
         })
     }
 
-    /// The release version the receipt records for the binary at `path`, empty
-    /// when it records none (a row an older grh wrote).
-    fn recorded_version(&self, part: &Part, path: &Path) -> String {
+    /// The release version and sha256 the receipt records for the binary at
+    /// `path`; the version is empty for a row an older grh wrote.
+    fn recorded_placed(&self, part: &Part, path: &Path) -> (String, String) {
         let path = path.to_string_lossy();
         self.store
             .receipt
@@ -639,8 +676,13 @@ impl Run<'_> {
             .rev()
             .find_map(|e| match &e.kind {
                 Kind::BinaryPlaced {
-                    path: p, version, ..
-                } if part.answers_to(&e.part) && **p == *path => Some(version.clone()),
+                    path: p,
+                    version,
+                    sha256,
+                    ..
+                } if part.answers_to(&e.part) && **p == *path => {
+                    Some((version.clone(), sha256.clone()))
+                }
                 _ => None,
             })
             .unwrap_or_default()
@@ -1451,6 +1493,7 @@ mod pin_tests {
         assert!(pin_is_newer("", "0.1.2"));
         assert!(!pin_is_newer("0.1.2", "0.1.2"));
         assert!(!pin_is_newer("0.2.0", "0.1.2"));
-        assert!(pin_is_newer("nightly", "0.1.2"));
+        assert!(!pin_is_newer("nightly", "0.1.2"));
+        assert!(!pin_is_newer("1.3.0-rc1", "0.1.2"));
     }
 }
