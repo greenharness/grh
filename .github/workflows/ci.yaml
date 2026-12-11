@@ -57,7 +57,8 @@ jobs:
   # Every pinned manifest, downloaded again and compared with its pin and its
   # copy. Exit codes are the example's own: 1 mismatch, missing asset or
   # refusal, 2 usage, 3 host unreachable. On a pull request an outage (3) is a
-  # warning; a nightly or manual run fails on it too.
+  # warning; a nightly or manual run fails on it too. The catalog-vs-tarball
+  # step has no such tolerance: an outage fetching the tarball fails it.
   pinned-manifests:
     name: pinned manifests
     runs-on: ubuntu-latest
@@ -81,6 +82,7 @@ jobs:
           fi
           exit "$code"
       - name: catalog matches the pinned skills tarball
+        if: always()
         run: cargo test --locked --test catalog_tarball -- --ignored
 
   msrv:
