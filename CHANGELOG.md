@@ -5,6 +5,14 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.12
+
+- Updates the `beacon-sender` part to v0.1.2. When the beacon endpoint is on
+  your LAN, macOS Local Network privacy stopped the launchd collector from
+  reaching it ("no route to host"). Installing now also loads a small relay
+  agent, `com.greenharness.beacon-relay`, which forwards through Apple's `nc`;
+  TLS stays end to end. Run `grh install beacon-sender` again to get it.
+
 ## v0.16.11
 
 - Adds the experimental `beacon-sender` part (greenharness/beacon-sender
