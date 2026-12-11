@@ -356,7 +356,7 @@ pub fn run(cat: &Catalog, opts: &Opts) -> Result<(), Exit> {
 fn pin_is_newer(recorded: &str, pinned: &str) -> bool {
     fn parts(v: &str) -> Option<Vec<u64>> {
         v.trim_start_matches('v')
-            .split(['.', '-', '+'])
+            .split('.')
             .map(|n| n.parse().ok())
             .collect()
     }
@@ -364,7 +364,12 @@ fn pin_is_newer(recorded: &str, pinned: &str) -> bool {
         return true;
     }
     match (parts(recorded), parts(pinned)) {
-        (Some(have), Some(want)) => have < want,
+        (Some(mut have), Some(mut want)) => {
+            let len = have.len().max(want.len());
+            have.resize(len, 0);
+            want.resize(len, 0);
+            have < want
+        }
         // A version this cannot order is left alone, never downgraded.
         _ => false,
     }
@@ -535,7 +540,7 @@ impl Run<'_> {
                 && part
                     .release()
                     .is_some_and(|r| pin_is_newer(&have, &r.version))
-                && std::fs::read(&path).is_ok_and(|b| sha.is_empty() || sha256_hex(&b) == sha);
+                && std::fs::read(&path).is_ok_and(|b| !sha.is_empty() && sha256_hex(&b) == sha);
             if placed && done && path.exists() && !stale && !upgrading {
                 if let Some(r) = part.release() {
                     if pin_is_newer(&have, &r.version) {
@@ -1495,5 +1500,8 @@ mod pin_tests {
         assert!(!pin_is_newer("0.2.0", "0.1.2"));
         assert!(!pin_is_newer("nightly", "0.1.2"));
         assert!(!pin_is_newer("1.3.0-rc1", "0.1.2"));
+        assert!(!pin_is_newer("1.0.0-rc1", "1.0.0"));
+        assert!(!pin_is_newer("1.0", "1.0.0"));
+        assert!(pin_is_newer("1.0", "1.0.1"));
     }
 }
