@@ -5,12 +5,20 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.14
+
 - The `workflow` part (0.2.0) now carries the weekly retro as its tool, from
   the skills release v0.37.0: `grh install workflow` places `retro-weekly` and
   runs its `install`, which writes a Monday 08:57 launchd job on macOS (elsewhere
   it writes nothing and succeeds). It replaces the retro script and job that
   lived in your dotfiles: remove those, or two retros run on Monday. The skills
-  pin moves from 0.31.1 to 0.37.0.
+  pin moves from 0.31.1 to 0.38.1.
+- Skills 0.38.1: `worktree-sweep` removes a clean worktree whose work is
+  already on origin/main once its HEAD has been still for 30 minutes, not
+  24 hours (greenharness/skills#82), and keeps a worktree whose programme
+  ticket holds a live relais claim (greenharness/skills#77) in every repo:
+  a board row with no path no longer switches that check off for the whole
+  repo (greenharness/skills#83).
 
 ## v0.16.13
 
