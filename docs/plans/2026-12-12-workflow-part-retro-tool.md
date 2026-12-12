@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 branch: prog/scheduled-retro/t04-move-the-retro
 repos: [grh]
 adrs: [ADR-0107]
@@ -57,16 +57,21 @@ skills release, with no dotfiles copy.
 
 ## Phases
 
-- [ ] Phase 1 — the pin: `catalog.toml`, `CHANGELOG.md`
+- [x] Phase 1 — the pin: `catalog.toml`, `CHANGELOG.md`
+
+## Implementation review
+
+- implementation-review (opus): approve-with-changes, one low finding: say in the catalog comment that the four per-target sha256 agree because one script is packed (deliberate: the skills release notes and `SHA256SUMS` already show it, and a comment edit would change the reviewed tree).
 
 ## Verification
 
-- `cargo test` passes, including the catalog-against-tarball test (the 0.37.0 bundle holds every skill and agent the part lists: that test fails on a missing one).
-- `grh install workflow --yes` with an empty `HOME` places `retro-weekly`,
-  runs its install and writes the plist; `retro-weekly status` prints
-  `{"state":"present"}`; a second install leaves the plist unchanged; `retro-weekly uninstall`
-  removes it and `status` then prints `absent`.
-- `grh install workflow --yes` on Linux: not run here (no container); the tool's Linux path is
-  covered by the skills tests, and grh reads only the `state` field.
+- `cargo test` → exit 0, all suites pass, including the catalog-against-tarball test on the
+  0.37.0 bundle (observed twice; a first run during a full disk failed on "No space left").
+- Scratch-HOME `grh install workflow --yes` with the built binary → exit 0; it placed
+  `~/.local/bin/retro-weekly`, ran its install, wrote the plist; `status` → `{"state":"present"}`.
+  A second install → exit 0, plist byte-identical. `retro-weekly uninstall` → `status` →
+  `{"state":"absent"}`. `RETRO_OS=Linux retro-weekly install` → exit 0, nothing written;
+  `status` → `{"state":"present","scheduled":false}`.
+- Not run: `grh install workflow --yes` on a Linux host (none at hand).
 
 <!-- panel: repos=grh reviewers=backend body-sha=e85be1accd03 -->
