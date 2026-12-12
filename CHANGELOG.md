@@ -5,6 +5,13 @@ section is missing here.
 
 ## Unreleased
 
+- The `workflow` part (0.2.0) now carries the weekly retro as its tool, from
+  the skills release v0.37.0: `grh install workflow` places `retro-weekly` and
+  runs its `install`, which writes a Monday 08:57 launchd job on macOS (elsewhere
+  it writes nothing and succeeds). It replaces the retro script and job that
+  lived in your dotfiles: remove those, or two retros run on Monday. The skills
+  pin moves from 0.31.1 to 0.37.0.
+
 ## v0.16.13
 
 - `grh install <part>` now upgrades a part whose binary grh placed at an older

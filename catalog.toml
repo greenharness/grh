@@ -23,8 +23,8 @@
 # `enhances` edge points to an earlier entry; Catalog::checked refuses the rest.
 
 skills_repo = "greenharness/skills"
-skills_version = "0.31.1"
-skills_sha256 = "0df40e97ff23f533c19242e08c45ca674038a129a6d44232d29eda242752d07d"
+skills_version = "0.37.0"
+skills_sha256 = "40c77a3bae489c19c025ddc9a914f6969f5eaed0f7f46f07b6bafdf20cd5fbcd"
 foreign_markers = ["relais:begin"]
 order = ["decisions", "greengate", "greenbelay", "router", "conform", "greensummit", "workflow", "design", "beacon-sender"]
 
@@ -225,7 +225,7 @@ reason = "no CI workflows"
 [[part]]
 [part.extension]
 name = "workflow"
-version = "0.1.0"
+version = "0.2.0"
 harness = ">=0.3"
 summary = "plans reviewed by a panel, one worktree per task, merge on green"
 needs = ["greengate", "greenbelay"]
@@ -271,6 +271,27 @@ agents = [
   "plan-review-unix",
   "plan-review-ux-research",
 ]
+
+# The weekly retro (ADR-0107): a script the skills repository releases as one
+# tarball per target; its install writes the Monday launchd job on macOS and
+# is a no-op elsewhere (status stays present, so the part still installs).
+[part.tool]
+bin = "retro-weekly"
+[part.tool.release]
+repo = "greenharness/skills"
+version = "0.37.0"
+[part.tool.release.sha256]
+aarch64-apple-darwin = "97f30b83663160de7a4c3e8965cc5b27e4c9a5a7f543ebeab601ac28ddad398e"
+x86_64-apple-darwin = "97f30b83663160de7a4c3e8965cc5b27e4c9a5a7f543ebeab601ac28ddad398e"
+aarch64-unknown-linux-gnu = "97f30b83663160de7a4c3e8965cc5b27e4c9a5a7f543ebeab601ac28ddad398e"
+x86_64-unknown-linux-gnu = "97f30b83663160de7a4c3e8965cc5b27e4c9a5a7f543ebeab601ac28ddad398e"
+[part.tool.machine]
+install = ["{bin}", "install"]
+uninstall = ["{bin}", "uninstall"]
+requires = ["jq"]
+[part.tool.machine.status]
+args = ["status"]
+json = ["state"]
 
 [[part.recommend]]
 when = ["claude_set_up"]
