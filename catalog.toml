@@ -328,7 +328,7 @@ reason = "no greenrack dependency"
 [[part]]
 [part.extension]
 name = "beacon-sender"
-version = "0.1.2"
+version = "0.2.0"
 harness = ">=0.4"
 experimental = true
 summary = "sends greenbelay's beacons to an OTLP endpoint (opt-in, ADR-0101)"
@@ -337,19 +337,19 @@ needs = []
 # beacons on in the user's Claude Code settings, so it is experimental and
 # never part of `install --all`. Its install reads BEACON_SENDER_ENDPOINT
 # (and optionally BEACON_SENDER_CLIENT_CERT/KEY) from the environment, and
-# refuses where managed settings set or forbid an endpoint. macOS only in
-# 0.1.x: on Linux its install exits 1 and writes nothing.
+# refuses where managed settings set or forbid an endpoint. On macOS it runs
+# a launchd agent, on Linux a systemd user unit (0.2.0).
 
 [part.tool]
 bin = "beacon-sender"
 [part.tool.release]
 repo = "greenharness/beacon-sender"
-version = "0.1.2"
+version = "0.2.0"
 [part.tool.release.sha256]
-aarch64-apple-darwin = "93e0f3fbd131578d8d11255bb590318a52aa8b739986cff2461d43f99187d7a6"
-x86_64-apple-darwin = "b7afd9c362da971dea9c6e4354bc3bbd27f00173e9e318107bb872086a326b91"
-aarch64-unknown-linux-gnu = "88fa5c856e82328ab0ca3f090eb8c3375e6fbbbdee49211e9429aa88c5d1589f"
-x86_64-unknown-linux-gnu = "83c9f839f3b326ce0896b706751fb916ae8345a5cb62df319a0e73d4a0cb809d"
+aarch64-apple-darwin = "0230073f13a313af8d0cdbe2182a03f3bb831d8e13c70f4d9598816353e7bb52"
+x86_64-apple-darwin = "ac7d80a3d261ca7dfd4e7b499b6d94616541cbce0fc98aa8281b6c0a0b304743"
+aarch64-unknown-linux-gnu = "00c38d29577fc7bab0c1b7d84dc322de1238de2839b7390b7f9e10a60458db1b"
+x86_64-unknown-linux-gnu = "f4e6ad32731feacb61dd10b2a10301d61c6805f1e522148729ec5f8fef8f1e64"
 [part.tool.machine]
 install = ["{bin}", "install"]
 uninstall = ["{bin}", "uninstall"]

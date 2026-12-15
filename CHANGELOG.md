@@ -5,6 +5,13 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.15
+
+- Updates the `beacon-sender` part to v0.2.0. It now installs on Linux: the
+  collector runs as a systemd user unit, and `grh install beacon-sender` works
+  there as it does on macOS. It needs a systemd user session. Run
+  `grh install beacon-sender` again to get it.
+
 ## v0.16.14
 
 - The `workflow` part (0.2.0) now carries the weekly retro as its tool, from
