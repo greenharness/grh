@@ -142,11 +142,24 @@ jobs:
           [ "$state" = success ]
 
   rust:
-    if: github.event_name != 'schedule'
+    needs: mode
+    # `!cancelled()`: a failed `mode` job (its push-gate step fails a pull
+    # request with no attestation) must not skip the tests, as before.
+    if: ${{ !cancelled() && github.event_name != 'schedule' }}
+    # One run per ref and platform at a time: two main runs would race on the
+    # red-main baseline below. holds-until: main merges land further apart
+    # than one run; a run still pending when a newer push arrives is replaced
+    # and its commit gets no greensummit/main-tests.
+    concurrency:
+      group: rust-${{ matrix.os }}-${{ github.ref }}
+      cancel-in-progress: false
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      statuses: write # greensummit/main-tests, rnd main on ubuntu only
     steps:
       - uses: actions/checkout@v4
       - run: cargo fmt --all --check
@@ -154,6 +167,137 @@ jobs:
       - name: no part names
         run: cargo test --test no_part_names
       - run: cargo test
+        if: ${{ !(needs.mode.outputs.mode == 'rnd' && github.ref == 'refs/heads/main' && matrix.os == 'ubuntu-latest') }}
+      # rnd main on ubuntu: the same suite, with --no-fail-fast so every red
+      # test is named, and its output kept for the labelling step. Run even
+      # when a step above failed so the status names the red tests.
+      - id: test
+        if: ${{ !cancelled() && needs.mode.outputs.mode == 'rnd' && github.ref == 'refs/heads/main' && matrix.os == 'ubuntu-latest' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .ci
+          cargo test --no-fail-fast 2>&1 | tee .ci/test.log
+
+      # rnd main only: label each failing test new or still failing against
+      # the previous main run's list (ci.red-rnd-main-is-fixed-forward), and
+      # post greensummit/main-tests, which the next merging agent reads. The
+      # labeller is greengate's js one (templates/ci/github/js.yaml) with its
+      # report parser swapped for one that reads `cargo test` output.
+      - id: baseline
+        if: ${{ always() && needs.mode.outputs.mode == 'rnd' && github.ref == 'refs/heads/main' && matrix.os == 'ubuntu-latest' }}
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .ci/baseline
+          key: rnd-main-failures-${{ github.sha }}
+          restore-keys: rnd-main-failures-
+      - id: label
+        if: ${{ always() && needs.mode.outputs.mode == 'rnd' && github.ref == 'refs/heads/main' && matrix.os == 'ubuntu-latest' }}
+        shell: bash
+        env:
+          TEST_OUTCOME: ${{ steps.test.outcome }}
+        run: |
+          set -euo pipefail
+          node - <<'GG_LABEL'
+          const fs = require("fs");
+          const sha = process.env.GITHUB_SHA, outcome = process.env.TEST_OUTCOME || "skipped";
+          const read = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return null; } };
+          const clean = (s) => String(s).replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+          let log = null;
+          try { log = fs.readFileSync(".ci/test.log", "utf8"); } catch {}
+          const report = log !== null, base = read(".ci/baseline/failures.json");
+          const lines = [];
+          let state, desc, save = null;
+          const failing = [];
+          // `cargo test` prints "Running <target> (<path>)" or "Doc-tests <crate>"
+          // before each binary's results, and "test <name> ... FAILED" per red test.
+          let bin = "";
+          for (const line of (log || "").split("\n")) {
+            let m;
+            if ((m = line.match(/^\s+Running (.+?) \(/))) bin = m[1];
+            else if ((m = line.match(/^\s+Doc-tests (\S+)/))) bin = `doc-tests ${m[1]}`;
+            else if ((m = line.match(/^test (.+) \.\.\. FAILED$/))) failing.push(clean(`${bin} > ${m[1]}`));
+          }
+          if (!report) {
+            state = "failure";
+            desc = `no report (test step ${outcome}); see the run summary`;
+          } else if (!failing.length && outcome === "success") {
+            state = "success";
+            desc = "main green";
+            save = { sha, red_since: null, failing: {} };
+          } else if (!failing.length) {
+            state = "failure";
+            desc = `no failing test id (test step ${outcome}); see the run summary`;
+          } else {
+            const prev = base && base.failing, out = {}, fresh = [], still = [];
+            for (const id of failing) {
+              if (prev && prev[id]) {
+                out[id] = prev[id];
+                still.push(id);
+                lines.push(`still failing since ${prev[id].slice(0, 7)}: ${id}`);
+              } else {
+                out[id] = sha;
+                fresh.push(id);
+                lines.push(base ? `new since ${base.sha.slice(0, 7)}: ${id}` : `new (no baseline): ${id}`);
+              }
+            }
+            const since = (base && base.red_since) || sha;
+            const shown = fresh.length ? fresh : still;
+            let text = `red main since ${since.slice(0, 7)}:`, n = 0;
+            for (const id of shown) {
+              const more = ` +${shown.length - n} more`;
+              if ((text + " " + id).length + (n + 1 < shown.length ? more.length : 0) > 140) {
+                text += more;
+                break;
+              }
+              text += " " + id;
+              n++;
+            }
+            state = "failure";
+            desc = text.slice(0, 140);
+            save = { sha, red_since: since, failing: out };
+          }
+          lines.unshift(`greensummit/main-tests: ${state}: ${desc}`);
+          console.log(lines.join("\n"));
+          if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
+          fs.mkdirSync(".ci/baseline", { recursive: true });
+          fs.writeFileSync(".ci/status.json", JSON.stringify({ state, context: "greensummit/main-tests", description: desc }));
+          if (save) fs.writeFileSync(".ci/baseline/failures.json", JSON.stringify(save));
+          fs.appendFileSync(process.env.GITHUB_OUTPUT || "/dev/null", `save=${save ? "true" : "false"}\n`);
+          GG_LABEL
+      - if: ${{ always() && steps.label.outputs.save == 'true' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .ci/baseline
+          key: rnd-main-failures-${{ github.sha }}
+      # Posted on every rnd main run: when the labelling step itself failed,
+      # a failure says so, so main never keeps a stale or missing status.
+      - name: greensummit/main-tests
+        if: ${{ always() && needs.mode.outputs.mode == 'rnd' && github.ref == 'refs/heads/main' && matrix.os == 'ubuntu-latest' }}
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LABEL_OUTCOME: ${{ steps.label.outcome }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          if [ "$LABEL_OUTCOME" != success ] || [ ! -s .ci/status.json ]; then
+            mkdir -p .ci
+            printf '{"state":"failure","context":"greensummit/main-tests","description":"no status computed (label step %s)"}' \
+              "$LABEL_OUTCOME" > .ci/status.json
+          elif [ "$JOB_STATUS" = failure ] && grep -q '"state":"success"' .ci/status.json; then
+            # The tests passed but another step (fmt, clippy) failed: main is red.
+            printf '{"state":"failure","context":"greensummit/main-tests","description":"tests green, a non-test step failed (see the run)"}' \
+              > .ci/status.json
+          fi
+          api="${GITHUB_API_URL:-$GITHUB_SERVER_URL/api/v1}"
+          code=$(printf 'header = "Authorization: token %s"\n' "$TOKEN" | curl -K - -sS -o status.out -w '%{http_code}' -X POST \
+            -H "Content-Type: application/json" \
+            --data @.ci/status.json "$api/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA")
+          case "$code" in
+            2*) ;;
+            *) echo "::error::posting greensummit/main-tests failed: HTTP $code"; cat status.out >&2; exit 1 ;;
+          esac
 
   deny:
     if: github.event_name != 'schedule'
