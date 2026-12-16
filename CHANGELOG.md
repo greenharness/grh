@@ -5,6 +5,14 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.16
+
+- The `workflow` part now pins the skills release v0.38.2 (was v0.38.1). The
+  worktree-sweep skill reads the forge client certificate from
+  `SSL_CLIENT_CERT` instead of `SWEEP_FORGEJO_CERT` and `SWEEP_FORGEJO_KEY`.
+  Run `grh install workflow` to place it. Set `SSL_CLIENT_CERT` to the PEM
+  holding the certificate and key, and drop the two old variables.
+
 ## v0.16.15
 
 - Updates the `beacon-sender` part to v0.2.0. It now installs on Linux: the
