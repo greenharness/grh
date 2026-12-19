@@ -5,6 +5,12 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.17
+
+- The skills pin moves to v0.38.3 (was v0.38.2). The merge-when-green skill reads a
+  draft PR with no checks: it runs `gh pr ready` and reads the checks again, or
+  reports the draft. Run `grh install greengate` to place it.
+
 ## v0.16.16
 
 - The `workflow` part now pins the skills release v0.38.2 (was v0.38.1). The
