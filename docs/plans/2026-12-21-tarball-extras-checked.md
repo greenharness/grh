@@ -28,7 +28,7 @@ added upstream is not silently left uninstalled.
 
 ## Verification
 
-- `cargo test --locked skills::`: passed, including
+- `cargo test --locked` (whole suite): passed, including
   `a_tarball_entry_no_part_lists_is_named`.
 - `cargo test --locked --test catalog_tarball -- --ignored`: passed against the
   pinned tarball; it holds no unlisted entry, so no allow-list was added.

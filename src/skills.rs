@@ -430,6 +430,8 @@ mod tests {
             ("skills-0.1.0/skills/alpha/ref/more.md", b"more"),
             ("skills-0.1.0/skills/beta/SKILL.md", b"beta v1"),
             ("skills-0.1.0/agents/rev.md", b"agent v1"),
+            ("skills-0.1.0/skills/loose.md", b"not a skill dir"),
+            ("skills-0.1.0/agents/sub/deep.md", b"not an agent"),
             ("skills-0.1.0/README.md", b"ignored"),
         ]);
         let part = Part::bundled(
