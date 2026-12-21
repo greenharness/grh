@@ -25,6 +25,9 @@ fmt:
 ## Re-download every pinned manifest and compare it with its pin and copy,
 ## then the pinned skills tarball against the skills and agents the catalog lists.
 ## Needs the network, so it is not part of `check`; CI runs it in its own job.
+## Both checks run even when the first fails, and the target exits 1 if either did.
 pins-check:
-	$(CARGO) run --locked --example pins -- check
-	$(CARGO) test --locked --test catalog_tarball -- --ignored
+	@rc=0; \
+	$(CARGO) run --locked --example pins -- check || rc=1; \
+	$(CARGO) test --locked --test catalog_tarball -- --ignored || rc=1; \
+	exit $$rc
