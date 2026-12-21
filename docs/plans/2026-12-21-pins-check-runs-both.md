@@ -18,6 +18,9 @@ Both outputs are printed. No other target changes.
 
 ## Verification
 
-`make -n pins-check` shows the recipe; with the first command replaced by `false`
-(`make pins-check CARGO=...` stub) the second still runs and the target exits 1;
-with both passing it exits 0.
+A stub `CARGO` (`/tmp/f328stub`) prints its arguments and exits 1 only for `run ...`:
+
+- `make pins-check CARGO=/tmp/f328stub`: printed both `run run --locked --example pins -- check`
+  and `run test --locked --test catalog_tarball -- --ignored`; make exited 2 (recipe exit 1). 
+- `make pins-check CARGO=true`: exit 0.
+- `make pins-check CARGO=false`: both ran, exit 2 (recipe exit 1).
