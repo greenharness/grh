@@ -111,6 +111,39 @@ impl Bundle {
         out
     }
 
+    /// Every skill or agent this bundle holds that no part of `catalog` lists,
+    /// as `skills/<name>/` or `agents/<name>.md`, sorted: what a release added
+    /// that no install would ever place.
+    pub fn unlisted(&self, catalog: &Catalog) -> Vec<String> {
+        let mut out = Vec::new();
+        for path in self.files.keys() {
+            let Some((dir, rest)) = path.split_once('/') else {
+                continue;
+            };
+            let entry = match dir {
+                "skills" => rest.split('/').next().map(|n| (n, format!("skills/{n}/"))),
+                "agents" => rest
+                    .strip_suffix(".md")
+                    .filter(|n| !n.contains('/'))
+                    .map(|n| (n, format!("agents/{n}.md"))),
+                _ => None,
+            };
+            let Some((name, label)) = entry else { continue };
+            let listed = catalog.parts.iter().any(|p| {
+                let names = if dir == "skills" {
+                    p.bundle_skills()
+                } else {
+                    p.bundle_agents()
+                };
+                names.iter().any(|n| n == name)
+            });
+            if !listed && out.last() != Some(&label) {
+                out.push(label);
+            }
+        }
+        out
+    }
+
     /// The (relative path, bytes) of everything `part` places.
     fn files_for(&self, part: &Part) -> Result<Vec<(&str, &[u8])>, Exit> {
         match self.lookup(part) {
@@ -469,6 +502,30 @@ mod tests {
             e.bundle.missing(&catalog_of(vec![part])),
             ["p: skills/gone-skill/", "p: agents/gone-agent.md"]
         );
+    }
+
+    #[test]
+    fn a_tarball_entry_no_part_lists_is_named() {
+        let e = env();
+        let all = Part::bundled(
+            "p".into(),
+            "s".into(),
+            vec!["alpha".into(), "beta".into()],
+            vec!["rev".into()],
+        );
+        assert!(e.bundle.unlisted(&catalog_of(vec![all])).is_empty());
+        let none = catalog_of(vec![Part::bundled("p".into(), "s".into(), vec![], vec![])]);
+        assert_eq!(
+            e.bundle.unlisted(&none),
+            ["agents/rev.md", "skills/alpha/", "skills/beta/"]
+        );
+        let half = catalog_of(vec![Part::bundled(
+            "p".into(),
+            "s".into(),
+            vec!["alpha".into()],
+            vec![],
+        )]);
+        assert_eq!(e.bundle.unlisted(&half), ["agents/rev.md", "skills/beta/"]);
     }
 
     fn marks() -> Vec<String> {
