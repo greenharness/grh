@@ -5,6 +5,12 @@
 use grh::catalog::Catalog;
 use grh::skills::Bundle;
 
+// NOTE: keep exactly one #[test] in this test binary. The test below calls
+// std::env::remove_var, which mutates the process-wide environment, and test
+// threads run concurrently, so another test here that reads or writes the
+// environment would race it. Each file under tests/ is its own binary, so only
+// a second test in this file is affected. Moving to edition 2024 makes
+// remove_var unsafe: revisit then.
 /// Every skill and agent a part lists is in the pinned release, whose sha256
 /// `Bundle::fetch` verifies first. A drift would install less than it says.
 #[test]
