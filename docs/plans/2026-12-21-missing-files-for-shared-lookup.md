@@ -18,3 +18,9 @@ and output order stay as they are.
    the absent `skills/<n>/` / `agents/<n>.md` paths.
 2. `missing` formats `part: <path>` from it; `files_for` fails on the first absent path.
 3. Run `cargo test skills::` and clippy.
+
+## Verification
+
+- `cargo test skills::`: 9 passed, 0 failed (observed). The consistency test
+  now also pins `files_for`'s error text for a missing skill and agent.
+- `cargo clippy --all-targets`: clean (observed).

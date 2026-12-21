@@ -445,6 +445,15 @@ mod tests {
             let none = e.bundle.missing(&catalog_of(vec![part.clone()])).is_empty();
             assert_eq!(ok, none, "{}", part.name());
         }
+        let msg = |part: &Part| match e.bundle.files_for(part) {
+            Err(Exit::Failed(m)) => m,
+            _ => String::new(),
+        };
+        assert_eq!(msg(&bad), "the skills release has no skills/alp/");
+        assert_eq!(
+            msg(&bad_agent),
+            "the skills release has no agents/gone-agent.md"
+        );
     }
 
     #[test]
