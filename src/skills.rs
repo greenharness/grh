@@ -101,52 +101,54 @@ impl Bundle {
         let mut out = Vec::new();
         for part in &catalog.parts {
             let pname = part.name();
-            for name in part.bundle_skills() {
-                let prefix = format!("skills/{name}/");
-                if !self.files.keys().any(|p| p.starts_with(&prefix)) {
-                    out.push(format!("{pname}: {prefix}"));
-                }
-            }
-            for name in part.bundle_agents() {
-                let path = format!("agents/{name}.md");
-                if !self.files.contains_key(&path) {
-                    out.push(format!("{pname}: {path}"));
-                }
-            }
+            out.extend(
+                self.lookup(part)
+                    .1
+                    .into_iter()
+                    .map(|path| format!("{pname}: {path}")),
+            );
         }
         out
     }
 
     /// The (relative path, bytes) of everything `part` places.
     fn files_for(&self, part: &Part) -> Result<Vec<(&str, &[u8])>, Exit> {
-        let mut out = Vec::new();
+        match self.lookup(part) {
+            (files, absent) if absent.is_empty() => Ok(files),
+            (_, absent) => Err(Exit::Failed(format!(
+                "the skills release has no {}",
+                absent[0]
+            ))),
+        }
+    }
+
+    /// The one lookup behind `missing` and `files_for`: the files `part`
+    /// lists that the bundle holds, and the `skills/<name>/` or
+    /// `agents/<name>.md` paths it lists that the bundle lacks.
+    fn lookup(&self, part: &Part) -> (Vec<(&str, &[u8])>, Vec<String>) {
+        let mut files = Vec::new();
+        let mut absent = Vec::new();
         for name in part.bundle_skills() {
             let prefix = format!("skills/{name}/");
-            let before = out.len();
+            let before = files.len();
             for (p, d) in self.files.range(prefix.clone()..) {
                 if !p.starts_with(&prefix) {
                     break;
                 }
-                out.push((p.as_str(), d.as_slice()));
+                files.push((p.as_str(), d.as_slice()));
             }
-            if out.len() == before {
-                return Err(Exit::Failed(format!(
-                    "the skills release has no skills/{name}/"
-                )));
+            if files.len() == before {
+                absent.push(prefix);
             }
         }
         for name in part.bundle_agents() {
             let p = format!("agents/{name}.md");
             match self.files.get_key_value(&p) {
-                Some((k, d)) => out.push((k.as_str(), d.as_slice())),
-                None => {
-                    return Err(Exit::Failed(format!(
-                        "the skills release has no agents/{name}.md"
-                    )))
-                }
+                Some((k, d)) => files.push((k.as_str(), d.as_slice())),
+                None => absent.push(p),
             }
         }
-        Ok(out)
+        (files, absent)
     }
 }
 
@@ -443,6 +445,15 @@ mod tests {
             let none = e.bundle.missing(&catalog_of(vec![part.clone()])).is_empty();
             assert_eq!(ok, none, "{}", part.name());
         }
+        let msg = |part: &Part| match e.bundle.files_for(part) {
+            Err(Exit::Failed(m)) => m,
+            _ => String::new(),
+        };
+        assert_eq!(msg(&bad), "the skills release has no skills/alp/");
+        assert_eq!(
+            msg(&bad_agent),
+            "the skills release has no agents/gone-agent.md"
+        );
     }
 
     #[test]
