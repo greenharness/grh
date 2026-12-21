@@ -12,7 +12,8 @@ use grh::skills::Bundle;
 // a second test in this file is affected. Moving to edition 2024 makes
 // remove_var unsafe: revisit then.
 /// Every skill and agent a part lists is in the pinned release, whose sha256
-/// `Bundle::fetch` verifies first. A drift would install less than it says.
+/// `Bundle::fetch` verifies first, and the release holds none that no part
+/// lists. A drift would install less than it says, or leave an entry out.
 #[test]
 #[ignore = "downloads the pinned skills tarball"]
 fn every_listed_skill_and_agent_is_in_the_pinned_tarball() {
@@ -32,5 +33,12 @@ fn every_listed_skill_and_agent_is_in_the_pinned_tarball() {
         "catalog drift: catalog.toml lists what skills {} does not hold:\n{}\nfix catalog.toml or bump skills_version and skills_sha256",
         catalog.skills_version,
         missing.join("\n")
+    );
+    let unlisted = bundle.unlisted(&catalog);
+    assert!(
+        unlisted.is_empty(),
+        "catalog drift: skills {} holds what no part of catalog.toml lists:\n{}\nlist each in a part, or bump skills_version and skills_sha256 to a release without it",
+        catalog.skills_version,
+        unlisted.join("\n")
     );
 }
