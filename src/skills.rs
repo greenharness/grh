@@ -113,7 +113,8 @@ impl Bundle {
 
     /// Every skill or agent this bundle holds that no part of `catalog` lists,
     /// as `skills/<name>/` or `agents/<name>.md`, sorted: what a release added
-    /// that no install would ever place.
+    /// that no install would ever place. Only a `skills/<name>/` directory and a
+    /// top-level `agents/<name>.md` count as entries; other paths are ignored.
     pub fn unlisted(&self, catalog: &Catalog) -> Vec<String> {
         let mut out = Vec::new();
         for path in self.files.keys() {
@@ -121,7 +122,9 @@ impl Bundle {
                 continue;
             };
             let entry = match dir {
-                "skills" => rest.split('/').next().map(|n| (n, format!("skills/{n}/"))),
+                "skills" => rest
+                    .split_once('/')
+                    .map(|(n, _)| (n, format!("skills/{n}/"))),
                 "agents" => rest
                     .strip_suffix(".md")
                     .filter(|n| !n.contains('/'))
