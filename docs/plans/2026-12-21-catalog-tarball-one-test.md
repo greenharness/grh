@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 branch: prog/follow-ups/f327-grh-remove-var-single-test
 repos: grh
 ticket: decisions:follow-ups/f327-grh-remove-var-single-test
@@ -37,13 +37,15 @@ mutation needs an API change beyond this follow-up.
 
 ## Verification
 
-- After `git fetch origin`, `git diff --name-only origin/main` lists only
-  `tests/catalog_tarball.rs` and this plan.
+- After `git fetch origin`, `git diff --name-only origin/main` and
+  `git ls-files --others --exclude-standard` together list only
+  `tests/catalog_tarball.rs` and this plan. Observed: both paths, nothing else.
 - `cargo test --test catalog_tarball --no-run` exits 0 (run bare, no pipe, and
-  read the exit code). This is a compile-only check: the comment is
-  documentation and no test enforces it.
-- `rg -n -B8 '#\[test\]' tests/catalog_tarball.rs` shows a comment with
-  "exactly one test" and "remove_var" above the `#[test]`.
+  read the exit code). Observed: exit 0. This is a compile-only check: the
+  comment is documentation and no test enforces it.
+- `rg -U -c 'exactly one #\[test\][\s\S]*remove_var[\s\S]*#\[test\]' tests/catalog_tarball.rs`
+  prints 1. Observed: 1 (the NOTE says "exactly one #[test]"; that phrase is
+  the one to match).
 
 ## Non-goals
 
@@ -52,6 +54,12 @@ mutation needs an API change beyond this follow-up.
 
 ## Code review
 - grh: backend, lang:rust (no other profile: a one-comment change)
+
+## Implementation review
+
+- implementation-review (opus), tree fcb343cf: approve-with-changes; its medium (Verification named a phrase the comment lacks) fixed, the low findings kept as documentation.
+- code-review-backend (sonnet): approve; its low (a comment enforces nothing) named deliberate, as the plan states.
+- code-review-language rust (sonnet): approve; confirmed `Cargo.toml` edition 2021, so the 2024 remark is current.
 
 ## Full reviews (reference)
 
