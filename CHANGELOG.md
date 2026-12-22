@@ -5,6 +5,12 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.18
+
+- No change to the installed parts or commands. The project's own CI now
+  fails when the pinned skills tarball holds a skill or agent the catalog
+  does not list.
+
 ## v0.16.17
 
 - The skills pin moves to v0.38.3 (was v0.38.2). The merge-when-green skill reads a
