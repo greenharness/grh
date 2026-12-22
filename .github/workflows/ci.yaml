@@ -174,6 +174,8 @@ jobs:
       # Signed on Linux: it never covers the macOS leg. Fail-open: anything
       # unverified runs the tests.
       - id: attest
+        # A manual run is the full run: it reuses nothing.
+        if: github.event_name != 'workflow_dispatch'
         uses: greenharness/greensummit@7e00ef11a4cbc01c9c45738d7da7ea7f94f99984 # v2.1.0
         with:
           principal: ci@main
@@ -311,9 +313,10 @@ jobs:
             mkdir -p .ci
             printf '{"state":"failure","context":"greensummit/main-tests","description":"no status computed (label step %s)"}' \
               "$LABEL_OUTCOME" > .ci/status.json
-          elif [ "$JOB_STATUS" = failure ] && grep -q '"state":"success"' .ci/status.json; then
-            # The tests passed but another step (fmt, clippy) failed: main is red.
-            printf '{"state":"failure","context":"greensummit/main-tests","description":"tests green, a non-test step failed (see the run)"}' \
+          elif [ "$JOB_STATUS" != success ] && grep -q '"state":"success"' .ci/status.json; then
+            # The tests passed or were reused, but another step (fmt, clippy) failed or
+            # was cancelled: main is not proven.
+            printf '{"state":"failure","context":"greensummit/main-tests","description":"tests green or reused, another step did not pass (see the run)"}' \
               > .ci/status.json
           fi
           api="${GITHUB_API_URL:-$GITHUB_SERVER_URL/api/v1}"
@@ -338,7 +341,7 @@ jobs:
     permissions:
       contents: write # refs/notes/greensummit
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - id: sign
         uses: greenharness/greensummit/sign@7e00ef11a4cbc01c9c45738d7da7ea7f94f99984 # v2.1.0
         with:
