@@ -7,8 +7,9 @@ section is missing here.
 
 ## v0.16.18
 
-- The check of the skills tarball now fails when it holds an entry the
-  catalog does not list, instead of passing over it.
+- No change to the installed parts or commands. The project's own CI now
+  fails when the pinned skills tarball holds a skill or agent the catalog
+  does not list.
 
 ## v0.16.17
 
