@@ -16,3 +16,4 @@ bump reuses it through greensummit's version form. The plan is in decisions.
 
 ## Release (phase 3)
 v0.16.18, version-only: `Cargo.toml`, `Cargo.lock`, `CHANGELOG.md` (and this note, whose content the version form leaves out). Base `0b733a8` carries a `ci-main-rust` note with `canon-version`.
+- release bump: implementation-review approve-with-changes (changelog wording fixed), delta approve. 64k, 82 s.
