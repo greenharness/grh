@@ -13,3 +13,6 @@ bump reuses it through greensummit's version form. The plan is in decisions.
 
 ## Code review
 - grh: platform (backend, lang:rust, unix, tui left out: only CI YAML, a signer line and a spec change, no Rust or CLI output)
+
+## Release (phase 3)
+v0.16.18, version-only: `Cargo.toml`, `Cargo.lock`, `CHANGELOG.md` (and this note, whose content the version form leaves out). Base `0b733a8` carries a `ci-main-rust` note with `canon-version`.

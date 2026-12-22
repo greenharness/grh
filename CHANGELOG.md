@@ -5,6 +5,11 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.18
+
+- The check of the skills tarball now fails when it holds an entry the
+  catalog does not list, instead of passing over it.
+
 ## v0.16.17
 
 - The skills pin moves to v0.38.3 (was v0.38.2). The merge-when-green skill reads a
