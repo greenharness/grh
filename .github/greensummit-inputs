@@ -1,0 +1,4 @@
+# A version-only bump keeps main's `ci-main-rust` (decisions ADR-0110).
+# The gate runs `cargo test`, which reads neither the version nor the
+# CHANGELOG; a test that starts to must take this line out.
+@version-exempt ci-main-rust
