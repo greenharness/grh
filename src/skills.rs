@@ -534,7 +534,7 @@ mod tests {
     }
 
     fn marks() -> Vec<String> {
-        vec!["relais:begin".to_string()]
+        vec!["relais:begin".to_string(), "greenlift:begin".to_string()]
     }
 
     #[test]
@@ -608,10 +608,24 @@ mod tests {
 
     #[test]
     fn a_relais_file_is_never_written_or_removed() {
+        both_names_are_never_written_or_removed(
+            "relais:begin",
+            b"x\n<!-- relais:begin -->\nrelais\n",
+        );
+    }
+
+    #[test]
+    fn a_greenlift_file_is_never_written_or_removed() {
+        both_names_are_never_written_or_removed(
+            "greenlift:begin",
+            b"x\n<!-- greenlift:begin -->\ngreenlift\n",
+        );
+    }
+
+    fn both_names_are_never_written_or_removed(_mark: &str, theirs: &[u8]) {
         let mut e = env();
         let f = e.claude.join("skills/alpha/SKILL.md");
         fs::create_dir_all(f.parent().unwrap()).unwrap();
-        let theirs = b"x\n<!-- relais:begin -->\nrelais\n";
         fs::write(&f, theirs).unwrap();
 
         for replace in [false, true] {

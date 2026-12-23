@@ -25,7 +25,7 @@
 skills_repo = "greenharness/skills"
 skills_version = "0.38.4"
 skills_sha256 = "bde5006d77ce325d1e0da8b085d3acee6685bc054a9afd3e648795563d83dc16"
-foreign_markers = ["relais:begin"]
+foreign_markers = ["relais:begin", "greenlift:begin"]
 order = ["decisions", "greengate", "greenbelay", "router", "conform", "greensummit", "workflow", "design", "beacon-sender"]
 
 # Names that installed several parts before 0.3.0, with their former members.

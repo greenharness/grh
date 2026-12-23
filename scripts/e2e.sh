@@ -20,6 +20,7 @@ export HOME="$scratch/home"
 export XDG_STATE_HOME="$HOME/.local/state" XDG_CONFIG_HOME="$HOME/.config" XDG_CACHE_HOME="$HOME/.cache"
 export CLAUDE_CONFIG_DIR="$HOME/.claude"
 export RELAIS_STATE_DIR="$HOME/.local/state/relais" RELAIS_CONFIG_DIR="$HOME/.config/relais"
+export GREENLIFT_STATE_DIR="$HOME/.local/state/greenlift" GREENLIFT_CONFIG_DIR="$HOME/.config/greenlift"
 export GRH_BIN_DIR="$HOME/.local/bin"
 mkdir -p "$HOME" "$GRH_BIN_DIR"
 
@@ -148,7 +149,7 @@ grep -q '^mcp remove' "$CLAUDE_FAKE_LOG" || { echo "no claude mcp remove was rec
 step "HOME is as it was, apart from grh and the tools' own state"
 (cd "$HOME" && find . -type f | sort) > "$scratch/after.txt"
 leftover=$(comm -13 "$before" "$scratch/after.txt" \
-    | grep -v -e '^\./\.local/state/grh/' -e '^\./\.local/state/relais/' \
+    | grep -v -e '^\./\.local/state/grh/' -e '^\./\.local/state/relais/' -e '^\./\.local/state/greenlift/' \
               -e '^\./\.claude/greenbelay/' -e '^\./\.local/bin/grh$' \
               -e '^\./\.config/greengate/greengate-migrat' \
               -e '^\./\.cache/' -e '^\./Library/Caches/' || true)
