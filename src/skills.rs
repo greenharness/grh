@@ -534,7 +534,7 @@ mod tests {
     }
 
     fn marks() -> Vec<String> {
-        vec!["relais:begin".to_string()]
+        vec!["relais:begin".to_string(), "greenlift:begin".to_string()]
     }
 
     #[test]
@@ -607,11 +607,33 @@ mod tests {
     }
 
     #[test]
+    fn the_shipped_catalog_keeps_both_names_marked() {
+        let text =
+            fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/catalog.toml")).unwrap();
+        let line = text
+            .lines()
+            .find(|l| l.starts_with("foreign_markers"))
+            .unwrap();
+        assert!(
+            line.contains("\"relais:begin\"") && line.contains("\"greenlift:begin\""),
+            "{line}"
+        );
+    }
+
+    #[test]
     fn a_relais_file_is_never_written_or_removed() {
+        never_written_or_removed(b"x\n<!-- relais:begin -->\nrelais\n");
+    }
+
+    #[test]
+    fn a_greenlift_file_is_never_written_or_removed() {
+        never_written_or_removed(b"x\n<!-- greenlift:begin -->\ngreenlift\n");
+    }
+
+    fn never_written_or_removed(theirs: &[u8]) {
         let mut e = env();
         let f = e.claude.join("skills/alpha/SKILL.md");
         fs::create_dir_all(f.parent().unwrap()).unwrap();
-        let theirs = b"x\n<!-- relais:begin -->\nrelais\n";
         fs::write(&f, theirs).unwrap();
 
         for replace in [false, true] {
