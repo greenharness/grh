@@ -5,6 +5,17 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.19
+
+- The skills pin moves to v0.38.4 (was v0.38.3). When a pull request falls behind
+  its base, the merge-when-green skill no longer counts a rebase where only the
+  base moved toward its 3 rounds: it retries, and after 10 such rounds it stops
+  with a `WAIT:` line. It and tag-release now wait for checks with
+  `greengate ci wait`. Run `grh install greengate` to place them.
+- In the `workflow` part, browser-check says what to do with a page behind a
+  login, and worktree-task compares screenshots before opening them. Run
+  `grh install workflow` to place them.
+
 ## v0.16.18
 
 - No change to the installed parts or commands. The project's own CI now
