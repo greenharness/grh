@@ -12,6 +12,8 @@ section is missing here.
   base moved toward its 3 rounds: it retries, and after 10 such rounds it stops
   with a `WAIT:` line. It and tag-release now wait for checks with
   `greengate ci wait`. Run `grh install greengate` to place them.
+  `greengate ci wait` needs greengate 6.22.0 or later, and grh still pins
+  4.11.0: upgrade greengate first.
 - In the `workflow` part, browser-check says what to do with a page behind a
   login, and worktree-task compares screenshots before opening them. Run
   `grh install workflow` to place them.
