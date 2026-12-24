@@ -17,8 +17,9 @@ section is missing here.
   notification counts the sessions that failed. `RETRO_SESSION_TIMEOUT`, in
   seconds, changes the limit for a `retro-weekly run` from a shell; the Monday
   job does not read your shell's variables.
-- A `retro-weekly` that grh did not place (reported as `adopted`) is left as it
-  is: update or remove that copy first.
+- A `retro-weekly` that grh did not place (reported as `adopted`), or that
+  changed since grh placed it, is left as it is: update or remove that copy
+  first.
 - `tag-release` says which commit to tag: the pull request's merge commit.
 
 ## v0.16.20
