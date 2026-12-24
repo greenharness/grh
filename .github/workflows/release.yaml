@@ -65,7 +65,7 @@ jobs:
     name: ${{ matrix.target }}
     needs: guard
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -82,9 +82,9 @@ jobs:
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-24.04-arm
           - target: aarch64-apple-darwin
-            os: macos-latest
+            os: macos-15-intel
           - target: x86_64-apple-darwin
-            os: macos-latest
+            os: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Install toolchain for ${{ matrix.target }}
@@ -115,12 +115,21 @@ jobs:
       # A release asset that cannot run is the one defect `cargo test` never
       # sees, because tests never touch the packaged artifact.
       - name: The packaged binary runs
-        if: matrix.target != 'x86_64-apple-darwin' && matrix.target != 'x86_64-pc-windows-msvc'
+        if: matrix.target != 'aarch64-apple-darwin' && matrix.target != 'x86_64-pc-windows-msvc'
         run: |
           set -euo pipefail
           bin="dist/grh-${{ needs.guard.outputs.version }}-${{ matrix.target }}/grh"
           "$bin" --help | grep -q 'install'
           "$bin" --version | grep -q "${{ needs.guard.outputs.version }}"
+      # The Intel runner cannot execute it. Apple Silicon refuses a binary with
+      # no valid signature, so check what can be checked here.
+      - name: The arm64 macOS binary is signed for Apple Silicon
+        if: matrix.target == 'aarch64-apple-darwin'
+        run: |
+          set -euo pipefail
+          bin="target/${{ matrix.target }}/release/grh"
+          [ "$(lipo -archs "$bin")" = arm64 ]
+          codesign --verify --verbose "$bin"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.target }}
