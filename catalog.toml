@@ -23,8 +23,8 @@
 # `enhances` edge points to an earlier entry; Catalog::checked refuses the rest.
 
 skills_repo = "greenharness/skills"
-skills_version = "0.38.4"
-skills_sha256 = "bde5006d77ce325d1e0da8b085d3acee6685bc054a9afd3e648795563d83dc16"
+skills_version = "0.39.0"
+skills_sha256 = "6b6dbf617045088d60c6a623bc620f844d9fc40a47b85aebe8e8ca29c1564448"
 foreign_markers = ["relais:begin", "greenlift:begin"]
 order = ["decisions", "greengate", "greenbelay", "router", "conform", "greensummit", "workflow", "design", "beacon-sender"]
 
@@ -279,12 +279,12 @@ agents = [
 bin = "retro-weekly"
 [part.tool.release]
 repo = "greenharness/skills"
-version = "0.37.0"
+version = "0.39.0"
 [part.tool.release.sha256]
-aarch64-apple-darwin = "97f30b83663160de7a4c3e8965cc5b27e4c9a5a7f543ebeab601ac28ddad398e"
-x86_64-apple-darwin = "97f30b83663160de7a4c3e8965cc5b27e4c9a5a7f543ebeab601ac28ddad398e"
-aarch64-unknown-linux-gnu = "97f30b83663160de7a4c3e8965cc5b27e4c9a5a7f543ebeab601ac28ddad398e"
-x86_64-unknown-linux-gnu = "97f30b83663160de7a4c3e8965cc5b27e4c9a5a7f543ebeab601ac28ddad398e"
+aarch64-apple-darwin = "98e9db1ed50d50f080cc3835cfc449cbe947031a4260b0ff689c9694f3c8ccf6"
+x86_64-apple-darwin = "98e9db1ed50d50f080cc3835cfc449cbe947031a4260b0ff689c9694f3c8ccf6"
+aarch64-unknown-linux-gnu = "98e9db1ed50d50f080cc3835cfc449cbe947031a4260b0ff689c9694f3c8ccf6"
+x86_64-unknown-linux-gnu = "98e9db1ed50d50f080cc3835cfc449cbe947031a4260b0ff689c9694f3c8ccf6"
 [part.tool.machine]
 install = ["{bin}", "install"]
 uninstall = ["{bin}", "uninstall"]

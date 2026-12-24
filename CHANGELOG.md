@@ -5,6 +5,22 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.21
+
+- The skills pin moves to v0.39.0 (was v0.38.4), and `retro-weekly` moves to
+  0.39.0 (was 0.37.0). Run `grh install greengate workflow` to place them.
+- `worktree-sweep` and `retro-weekly` read greenlift's names beside relais's
+  (the state directories and the command), ahead of relais's rename.
+- `worktree-sweep` now keeps a worktree when `greenbelay board` or relais
+  cannot say whether a session holds its ticket.
+- `retro-weekly` stops a session's review after 20 minutes, and its
+  notification counts the sessions that failed. `RETRO_SESSION_TIMEOUT`, in
+  seconds, changes the limit for a `retro-weekly run` from a shell; the Monday
+  job does not read your shell's variables.
+- A `retro-weekly` that grh did not place (reported as `adopted`) is left as it
+  is: update or remove that copy first.
+- `tag-release` says which commit to tag: the pull request's merge commit.
+
 ## v0.16.20
 
 - `grh install` and `grh uninstall` now leave alone a skill or agent file that
