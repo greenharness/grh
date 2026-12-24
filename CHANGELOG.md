@@ -5,6 +5,14 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.20
+
+- `grh install` and `grh uninstall` now leave alone a skill or agent file that
+  holds a `greenlift:begin` line, as they already do for `relais:begin`. They
+  report it as `carries the mark greenlift:begin, so it belongs to another
+  tool`, and `--replace` does not override this. relais will be renamed to
+  greenlift; there is nothing to run after upgrading.
+
 ## v0.16.19
 
 - The skills pin moves to v0.38.4 (was v0.38.3). When a pull request falls behind
