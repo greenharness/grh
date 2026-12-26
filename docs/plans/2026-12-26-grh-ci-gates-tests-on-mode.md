@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: active
 branch: prog/rnd-ci-rollout/hilly-chick-grh-second-half
 repos: [grh, decisions]
 adrs: [ADR-0094, ADR-0110, ADR-0111]
@@ -179,6 +179,12 @@ Accepted (implementation review): a host outage (exit 3) in
 `pinned-manifests` on a push to main now shows as `pinned-manifests:
 failure` in `main-tests`; the job's comment says a re-run of the failed jobs
 posts it again.
+
+## Implementation review
+
+- implementation-review (opus): approve-with-changes, 4 findings fixed (pinned-manifests outage comment, holds-until note, AGENTS.md in Phase 1, Outcome row); deltas approve. 61k, 40k, 15k tokens.
+- code-review platform (sonnet): approve, no findings; 47k tokens, 47 s.
+- code-review backend (sonnet): approve-with-changes, 1 low fixed (stale labels last until main is green); delta approve. 44k, 13k tokens.
 
 ## Full reviews (reference)
 
