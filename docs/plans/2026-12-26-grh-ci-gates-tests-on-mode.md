@@ -110,7 +110,7 @@ the six other callers pin; greengate's Rust template covers one leg only.
 
 ## Phases
 
-- [ ] Phase 1 — grh: `.github/workflows/ci.yaml`, this plan
+- [x] Phase 1 — grh: `.github/workflows/ci.yaml`, this plan
 - [ ] Phase 2 — decisions: pointer plan, the ticket's Resolution
   (`docs/programmes/rnd-ci-rollout/hilly-chick-grh-second-half.md`)
 
@@ -152,6 +152,27 @@ Rollback: revert grh's pull request.
   that shows `push-gate` `success` and no build or test job; the main run
   after it shows `main-tests`.
 
+
+## Outcome
+
+Checks made before the push. What CI shows after the merge is in the ticket's
+Resolution.
+
+| Check | Expected | Actual |
+|---|---|---|
+| `actionlint .github/workflows/ci.yaml` | clean | clean |
+| greengate 6.26.0 `ci-snippets --check` | no difference | 2 blocks match |
+| relais run `run-663845ebe9dc5-4509` (repository checks, cargo test) | accepted | accepted |
+| `join.py` at `1d7f0fc`, both legs green | nothing listed, success | 0 ids, success |
+| macOS-only test failure | the macOS leg and test | `rust-macos-15-intel:owner::tests::x`, failure |
+| `deny` failed, both legs green | `deny` | `deny: failure`, failure |
+| macOS leg left no report | the macOS leg, not saved | `rust-macos-15-intel: no report`, cancelled |
+| `mode` failed | `mode` and the skipped jobs | both legs `no report`, `mode: failure`, four `skipped`, cancelled |
+| ubuntu leg reused `ci-main-rust` (`tests=success`, no log) | nothing listed | 0 ids, success |
+
+Carried into implementation (platform, round 2, low): a manual run on an
+already-pushed commit shares the push run's cache key (attempt 1), so its
+baseline is not saved; accepted as a limit, as the old labeller had it.
 
 ## Full reviews (reference)
 
