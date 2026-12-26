@@ -30,7 +30,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
-          DEFERRED_TO_MAIN: "nothing: rust, deny, pinned-manifests, msrv and e2e still run on this pull request"
+          DEFERRED_TO_MAIN: "rust (Linux and macOS), deny, pinned-manifests, msrv, e2e"
         run: |
           set -euo pipefail
           # >>> greengate project mode (keep every copy identical)
@@ -146,23 +146,13 @@ jobs:
 
   rust:
     needs: mode
-    # `!cancelled()`: a failed `mode` job (its push-gate step fails a pull
-    # request with no attestation) must not skip the tests, as before.
-    if: ${{ !cancelled() && github.event_name != 'schedule' }}
-    # One run per ref and platform at a time: two main runs would race on the
-    # red-main baseline below. holds-until: main merges land further apart
-    # than one run; a run still pending when a newer push arrives is replaced
-    # and its commit gets no greensummit/main-tests.
-    concurrency:
-      group: rust-${{ matrix.os }}-${{ github.ref }}
-      cancel-in-progress: false
+    if: needs.mode.outputs.full == 'true' && github.event_name != 'schedule'
     strategy:
+      # One red platform does not cancel the other's report.
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
-    permissions:
-      contents: read
-      statuses: write # greensummit/main-tests, rnd main on ubuntu only
     outputs:
       # Set by the ubuntu leg alone, so the macOS leg cannot overwrite it.
       suite_ran: ${{ steps.ran.outputs.suite_ran }}
@@ -185,148 +175,43 @@ jobs:
         run: cargo test --test no_part_names
       - id: plain
         run: cargo test
-        if: ${{ !contains(fromJSON(steps.attest.outputs.gates || '[]'), 'ci-main-rust') && !(needs.mode.outputs.mode == 'rnd' && github.ref == 'refs/heads/main' && matrix.os == 'ubuntu-latest') }}
-      # rnd main on ubuntu: the same suite, with --no-fail-fast so every red
-      # test is named, and its output kept for the labelling step. Run even
-      # when a step above failed so the status names the red tests.
-      - id: test
-        if: ${{ !cancelled() && !contains(fromJSON(steps.attest.outputs.gates || '[]'), 'ci-main-rust') && needs.mode.outputs.mode == 'rnd' && github.ref == 'refs/heads/main' && matrix.os == 'ubuntu-latest' }}
+        if: ${{ !contains(fromJSON(steps.attest.outputs.gates || '[]'), 'ci-main-rust') && !(needs.mode.outputs.mode == 'rnd' && github.ref == 'refs/heads/main') }}
+      # rnd main: the same suite with --no-fail-fast, so every red test is
+      # named, in a log that main-tests reads. It runs after a red step above,
+      # so the status names the red tests too. Only the ubuntu leg of a tree
+      # `ci-main-rust` already signed skips it.
+      - id: suite
+        if: ${{ !cancelled() && needs.mode.outputs.mode == 'rnd' && github.ref == 'refs/heads/main' && !(matrix.os == 'ubuntu-latest' && contains(fromJSON(steps.attest.outputs.gates || '[]'), 'ci-main-rust')) }}
         shell: bash
+        env:
+          CARGO_TERM_COLOR: never
         run: |
-          set -euo pipefail
-          mkdir -p .ci
-          cargo test --no-fail-fast 2>&1 | tee .ci/test.log
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/main-tests"
+          cargo test --no-fail-fast 2>&1 | tee "$RUNNER_TEMP/main-tests/test.log"
       # What `sign` waits for: this run ran the suite on ubuntu and it passed.
       # A run that reused the gate signs nothing.
       - id: ran
-        if: ${{ matrix.os == 'ubuntu-latest' && (steps.plain.outcome == 'success' || steps.test.outcome == 'success') }}
+        if: ${{ matrix.os == 'ubuntu-latest' && (steps.plain.outcome == 'success' || steps.suite.outcome == 'success') }}
         run: echo "suite_ran=true" >> "$GITHUB_OUTPUT"
-
-      # rnd main only: label each failing test new or still failing against
-      # the previous main run's list (ci.red-rnd-main-is-fixed-forward), and
-      # post greensummit/main-tests, which the next merging agent reads. The
-      # labeller is greengate's js one (templates/ci/github/js.yaml) with its
-      # report parser swapped for one that reads `cargo test` output.
-      - id: baseline
-        if: ${{ always() && needs.mode.outputs.mode == 'rnd' && github.ref == 'refs/heads/main' && matrix.os == 'ubuntu-latest' }}
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: .ci/baseline
-          key: rnd-main-failures-${{ github.sha }}
-          restore-keys: rnd-main-failures-
-      - id: label
-        if: ${{ always() && needs.mode.outputs.mode == 'rnd' && github.ref == 'refs/heads/main' && matrix.os == 'ubuntu-latest' }}
+      # The signed `ci-main-rust` note is main's own proof that this tree's
+      # ubuntu suite passed, so a reused leg reports success.
+      - name: this leg's report, for main-tests
+        if: ${{ always() && needs.mode.outputs.mode == 'rnd' && github.ref == 'refs/heads/main' }}
         shell: bash
         env:
-          TEST_OUTCOME: ${{ steps.test.outcome }}
-          REUSED: ${{ contains(fromJSON(steps.attest.outputs.gates || '[]'), 'ci-main-rust') }}
+          TESTS: ${{ matrix.os == 'ubuntu-latest' && contains(fromJSON(steps.attest.outputs.gates || '[]'), 'ci-main-rust') && 'success' || steps.suite.outcome }}
+          JOB: ${{ job.status }}
         run: |
-          set -euo pipefail
-          node - <<'GG_LABEL'
-          const fs = require("fs");
-          const sha = process.env.GITHUB_SHA, outcome = process.env.TEST_OUTCOME || "skipped";
-          const read = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return null; } };
-          const clean = (s) => String(s).replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
-          let log = null;
-          try { log = fs.readFileSync(".ci/test.log", "utf8"); } catch {}
-          const report = log !== null, base = read(".ci/baseline/failures.json");
-          const lines = [];
-          let state, desc, save = null;
-          const failing = [];
-          // `cargo test` prints "Running <target> (<path>)" or "Doc-tests <crate>"
-          // before each binary's results, and "test <name> ... FAILED" per red test.
-          let bin = "";
-          for (const line of (log || "").split("\n")) {
-            let m;
-            if ((m = line.match(/^\s+Running (.+?) \(/))) bin = m[1];
-            else if ((m = line.match(/^\s+Doc-tests (\S+)/))) bin = `doc-tests ${m[1]}`;
-            else if ((m = line.match(/^test (.+) \.\.\. FAILED$/))) failing.push(clean(`${bin} > ${m[1]}`));
-          }
-          if (process.env.REUSED === "true") {
-            state = "success";
-            desc = "main green: ci-main-rust reused; ubuntu cargo test not run";
-            save = { sha, red_since: null, failing: {} };
-          } else if (!report) {
-            state = "failure";
-            desc = `no report (test step ${outcome}); see the run summary`;
-          } else if (!failing.length && outcome === "success") {
-            state = "success";
-            desc = "main green";
-            save = { sha, red_since: null, failing: {} };
-          } else if (!failing.length) {
-            state = "failure";
-            desc = `no failing test id (test step ${outcome}); see the run summary`;
-          } else {
-            const prev = base && base.failing, out = {}, fresh = [], still = [];
-            for (const id of failing) {
-              if (prev && prev[id]) {
-                out[id] = prev[id];
-                still.push(id);
-                lines.push(`still failing since ${prev[id].slice(0, 7)}: ${id}`);
-              } else {
-                out[id] = sha;
-                fresh.push(id);
-                lines.push(base ? `new since ${base.sha.slice(0, 7)}: ${id}` : `new (no baseline): ${id}`);
-              }
-            }
-            const since = (base && base.red_since) || sha;
-            const shown = fresh.length ? fresh : still;
-            let text = `red main since ${since.slice(0, 7)}:`, n = 0;
-            for (const id of shown) {
-              const more = ` +${shown.length - n} more`;
-              if ((text + " " + id).length + (n + 1 < shown.length ? more.length : 0) > 140) {
-                text += more;
-                break;
-              }
-              text += " " + id;
-              n++;
-            }
-            state = "failure";
-            desc = text.slice(0, 140);
-            save = { sha, red_since: since, failing: out };
-          }
-          lines.unshift(`greensummit/main-tests: ${state}: ${desc}`);
-          console.log(lines.join("\n"));
-          if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
-          fs.mkdirSync(".ci/baseline", { recursive: true });
-          fs.writeFileSync(".ci/status.json", JSON.stringify({ state, context: "greensummit/main-tests", description: desc }));
-          if (save) fs.writeFileSync(".ci/baseline/failures.json", JSON.stringify(save));
-          fs.appendFileSync(process.env.GITHUB_OUTPUT || "/dev/null", `save=${save ? "true" : "false"}\n`);
-          GG_LABEL
-      - if: ${{ always() && steps.label.outputs.save == 'true' }}
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+          mkdir -p "$RUNNER_TEMP/main-tests"
+          printf 'tests=%s\njob=%s\n' "$TESTS" "$JOB" > "$RUNNER_TEMP/main-tests/result"
+      - if: ${{ always() && needs.mode.outputs.mode == 'rnd' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: .ci/baseline
-          key: rnd-main-failures-${{ github.sha }}
-      # Posted on every rnd main run: when the labelling step itself failed,
-      # a failure says so, so main never keeps a stale or missing status.
-      - name: greensummit/main-tests
-        if: ${{ always() && needs.mode.outputs.mode == 'rnd' && github.ref == 'refs/heads/main' && matrix.os == 'ubuntu-latest' }}
-        shell: bash
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          LABEL_OUTCOME: ${{ steps.label.outcome }}
-          JOB_STATUS: ${{ job.status }}
-        run: |
-          set -euo pipefail
-          if [ "$LABEL_OUTCOME" != success ] || [ ! -s .ci/status.json ]; then
-            mkdir -p .ci
-            printf '{"state":"failure","context":"greensummit/main-tests","description":"no status computed (label step %s)"}' \
-              "$LABEL_OUTCOME" > .ci/status.json
-          elif [ "$JOB_STATUS" != success ] && grep -q '"state":"success"' .ci/status.json; then
-            # The tests passed or were reused, but another step (fmt, clippy) failed or
-            # was cancelled: main is not proven.
-            printf '{"state":"failure","context":"greensummit/main-tests","description":"tests green or reused, another step did not pass (see the run)"}' \
-              > .ci/status.json
-          fi
-          api="${GITHUB_API_URL:-$GITHUB_SERVER_URL/api/v1}"
-          code=$(printf 'header = "Authorization: token %s"\n' "$TOKEN" | curl -K - -sS -o status.out -w '%{http_code}' -X POST \
-            -H "Content-Type: application/json" \
-            --data @.ci/status.json "$api/repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA")
-          case "$code" in
-            2*) ;;
-            *) echo "::error::posting greensummit/main-tests failed: HTTP $code"; cat status.out >&2; exit 1 ;;
-          esac
+          name: main-tests-rust-${{ matrix.os }}
+          path: ${{ runner.temp }}/main-tests
+          overwrite: true # a re-run of this leg replaces its report
+          retention-days: 7
 
   # main only: sign the gate `ci-main-rust` ("main's ubuntu suite passed on
   # this tree") as a greensummit note, which a later version-only bump reuses
@@ -366,7 +251,8 @@ jobs:
           esac
 
   deny:
-    if: github.event_name != 'schedule'
+    needs: mode
+    if: needs.mode.outputs.full == 'true' && github.event_name != 'schedule'
     # cargo-deny is fetched through the API asset endpoint (`gh release
     # download`), not the web download route: the action's `curl --silent`
     # of that route got 504 pages for hours on 2026-11-08 and fed them to
@@ -399,10 +285,14 @@ jobs:
   # Every pinned manifest, downloaded again and compared with its pin and its
   # copy. Exit codes are the example's own: 1 mismatch, missing asset or
   # refusal, 2 usage, 3 host unreachable. On a pull request an outage (3) is a
-  # warning; a nightly or manual run fails on it too. The catalog-vs-tarball
+  # warning; a push to main, a nightly or a manual run fails on it too. On main
+  # that posts `pinned-manifests: failure` in greensummit/main-tests: an outage
+  # needs no fix, re-running the failed jobs posts main-tests again. The catalog-vs-tarball
   # step has no such tolerance: an outage fetching the tarball fails it.
   pinned-manifests:
     name: pinned manifests
+    needs: mode
+    if: needs.mode.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -428,7 +318,8 @@ jobs:
         run: cargo test --locked --test catalog_tarball -- --ignored
 
   msrv:
-    if: github.event_name != 'schedule'
+    needs: mode
+    if: needs.mode.outputs.full == 'true' && github.event_name != 'schedule'
     # A `rust-version` nobody compiles against is a comment with syntax.
     runs-on: ubuntu-latest
     steps:
@@ -442,7 +333,8 @@ jobs:
   # release into a fixture repository, then a bare uninstall that must leave
   # the scratch HOME as it found it.
   e2e:
-    if: github.event_name != 'schedule'
+    needs: mode
+    if: needs.mode.outputs.full == 'true' && github.event_name != 'schedule'
     strategy:
       fail-fast: false
       matrix:
@@ -454,3 +346,28 @@ jobs:
       - run: scripts/e2e.sh target/release/grh
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # The one status a merging agent reads after a push to main: which tests are
+  # red, on which leg, and since when, and which job failed. Posted whatever
+  # happened above, a failed `mode` included. The rules are in relais,
+  # .github/actions/main-tests.
+  # holds-until: main merges land further apart than one run. Two overlapping
+  # main runs that finish out of order, or a manual run of a commit already
+  # pushed (it shares attempt 1's cache key), can leave an older baseline: the
+  # `new since` / `still failing since` labels may be off until main is next green, never the
+  # state. A per-ref queue would end it, at the price of commits left with no status.
+  main-tests:
+    needs: [mode, rust, deny, pinned-manifests, msrv, e2e]
+    if: ${{ always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.mode.outputs.mode != 'maintenance' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      statuses: write # greensummit/main-tests
+    steps:
+      - uses: fredericrous/relais/.github/actions/main-tests@1d7f0fc4814d81a116738917d61e7e4d0089875d # relais main, 2026-12-26
+        with:
+          jobs: ${{ toJSON(needs) }}
+          legs: |
+            rust-ubuntu-latest
+            rust-macos-15-intel
