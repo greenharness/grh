@@ -110,7 +110,7 @@ the six other callers pin; greengate's Rust template covers one leg only.
 
 ## Phases
 
-- [x] Phase 1 — grh: `.github/workflows/ci.yaml`, this plan
+- [x] Phase 1 — grh: `.github/workflows/ci.yaml`, `AGENTS.md` (generated block, `greengate agents-md`), this plan
 - [ ] Phase 2 — decisions: pointer plan, the ticket's Resolution
   (`docs/programmes/rnd-ci-rollout/hilly-chick-grh-second-half.md`)
 
@@ -162,7 +162,7 @@ Resolution.
 |---|---|---|
 | `actionlint .github/workflows/ci.yaml` | clean | clean |
 | greengate 6.26.0 `ci-snippets --check` | no difference | 2 blocks match |
-| relais run `run-663845ebe9dc5-4509` (repository checks, cargo test) | accepted | accepted |
+| relais run `run-663845ebe9dc5-4509`: grh's `relais.toml` checks (`amont run --stamp cargo-test` among them) on the candidate | every check passes | every check passed; the run's outcome read `accepted` |
 | `join.py` at `1d7f0fc`, both legs green | nothing listed, success | 0 ids, success |
 | macOS-only test failure | the macOS leg and test | `rust-macos-15-intel:owner::tests::x`, failure |
 | `deny` failed, both legs green | `deny` | `deny: failure`, failure |
@@ -173,6 +173,12 @@ Resolution.
 Carried into implementation (platform, round 2, low): a manual run on an
 already-pushed commit shares the push run's cache key (attempt 1), so its
 baseline is not saved; accepted as a limit, as the old labeller had it.
+Both limits are named in a `holds-until:` comment above the `main-tests` job.
+
+Accepted (implementation review): a host outage (exit 3) in
+`pinned-manifests` on a push to main now shows as `pinned-manifests:
+failure` in `main-tests`; the job's comment says a re-run of the failed jobs
+posts it again.
 
 ## Full reviews (reference)
 

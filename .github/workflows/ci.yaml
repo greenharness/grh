@@ -285,7 +285,9 @@ jobs:
   # Every pinned manifest, downloaded again and compared with its pin and its
   # copy. Exit codes are the example's own: 1 mismatch, missing asset or
   # refusal, 2 usage, 3 host unreachable. On a pull request an outage (3) is a
-  # warning; a nightly or manual run fails on it too. The catalog-vs-tarball
+  # warning; a push to main, a nightly or a manual run fails on it too. On main
+  # that posts `pinned-manifests: failure` in greensummit/main-tests: an outage
+  # needs no fix, re-running the failed jobs posts main-tests again. The catalog-vs-tarball
   # step has no such tolerance: an outage fetching the tarball fails it.
   pinned-manifests:
     name: pinned manifests
@@ -349,6 +351,11 @@ jobs:
   # red, on which leg, and since when, and which job failed. Posted whatever
   # happened above, a failed `mode` included. The rules are in relais,
   # .github/actions/main-tests.
+  # holds-until: main merges land further apart than one run. Two overlapping
+  # main runs that finish out of order, or a manual run of a commit already
+  # pushed (it shares attempt 1's cache key), can leave an older baseline: the
+  # `new since` / `still failing since` labels may be off for one run, never the
+  # state. A per-ref queue would end it, at the price of commits left with no status.
   main-tests:
     needs: [mode, rust, deny, pinned-manifests, msrv, e2e]
     if: ${{ always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.mode.outputs.mode != 'maintenance' }}
