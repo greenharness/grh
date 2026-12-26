@@ -354,7 +354,7 @@ jobs:
   # holds-until: main merges land further apart than one run. Two overlapping
   # main runs that finish out of order, or a manual run of a commit already
   # pushed (it shares attempt 1's cache key), can leave an older baseline: the
-  # `new since` / `still failing since` labels may be off for one run, never the
+  # `new since` / `still failing since` labels may be off until main is next green, never the
   # state. A per-ref queue would end it, at the price of commits left with no status.
   main-tests:
     needs: [mode, rust, deny, pinned-manifests, msrv, e2e]
