@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 branch: prog/rnd-ci-rollout/hilly-chick-grh-second-half
 repos: [grh, decisions]
 adrs: [ADR-0094, ADR-0110, ADR-0111]
@@ -111,7 +111,7 @@ the six other callers pin; greengate's Rust template covers one leg only.
 ## Phases
 
 - [x] Phase 1 — grh: `.github/workflows/ci.yaml`, `AGENTS.md` (generated block, `greengate agents-md`), this plan
-- [ ] Phase 2 — decisions: pointer plan, the ticket's Resolution
+- [x] Phase 2 — decisions: pointer plan, the ticket's Resolution
   (`docs/programmes/rnd-ci-rollout/hilly-chick-grh-second-half.md`)
 
 Rollback: revert grh's pull request.
@@ -169,6 +169,9 @@ Resolution.
 | macOS leg left no report | the macOS leg, not saved | `rust-macos-15-intel: no report`, cancelled |
 | `mode` failed | `mode` and the skipped jobs | both legs `no report`, `mode: failure`, four `skipped`, cancelled |
 | ubuntu leg reused `ci-main-rust` (`tests=success`, no log) | nothing listed | 0 ids, success |
+| after the merge, grh#104 head `1f6b859`: `greensummit/push-gate` | `success`, no build or test job | `success`; every job but `mode` skipped (run 51919699794) |
+| main `110a955`: `greensummit/main-tests` | posted by the new job, read from the statuses API | `success`, "main green"; run 51919782914 concluded `success`, every job `success` |
+| that run's leg artifacts | `tests=success`, `job=success`, a `test.log` each | both, 9 `test result: ok` lines each |
 
 Carried into implementation (platform, round 2, low): a manual run on an
 already-pushed commit shares the push run's cache key (attempt 1), so its
