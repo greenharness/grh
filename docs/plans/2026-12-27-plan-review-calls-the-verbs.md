@@ -13,6 +13,10 @@ This repository's slice of the canonical plan: grh places the skills release it
 pins, so installing v0.40.0 needs grh 0.16.22 with the version, the checksums
 and the changelog section.
 
+## Verification
+
+- `make pins-check` → every pin and the tarball listing match → exit 0.
+
 ## Code review
 
 - grh: none — version, checksum and changelog lines, no code

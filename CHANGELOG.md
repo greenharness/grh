@@ -11,7 +11,8 @@ section is missing here.
   0.40.0. Run `grh install greengate workflow` to place them.
 - `plan-review` calls `greenbelay plan-panel --write-comment`, `--seats` and
   `plan-review section` instead of hand-assembled comments and prompts; it
-  needs greenbelay 6.34.0 or later.
+  needs greenbelay 6.34.0 or later, and grh still pins 6.2.0: upgrade
+  greenbelay first.
 - `merge-when-green` no longer merges through `greengate ship`, and caps how
   often it restarts when the head moves.
 
