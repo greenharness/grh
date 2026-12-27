@@ -5,6 +5,16 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.22
+
+- The skills pin moves to v0.40.0 (was v0.39.0), and `retro-weekly` moves to
+  0.40.0. Run `grh install greengate workflow` to place them.
+- `plan-review` calls `greenbelay plan-panel --write-comment`, `--seats` and
+  `plan-review section` instead of hand-assembled comments and prompts; it
+  needs greenbelay 6.34.0 or later.
+- `merge-when-green` no longer merges through `greengate ship`, and caps how
+  often it restarts when the head moves.
+
 ## v0.16.21
 
 - The skills pin moves to v0.39.0 (was v0.38.4), and `retro-weekly` moves to
