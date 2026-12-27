@@ -23,8 +23,8 @@
 # `enhances` edge points to an earlier entry; Catalog::checked refuses the rest.
 
 skills_repo = "greenharness/skills"
-skills_version = "0.39.0"
-skills_sha256 = "6b6dbf617045088d60c6a623bc620f844d9fc40a47b85aebe8e8ca29c1564448"
+skills_version = "0.40.0"
+skills_sha256 = "03f6a2b7df4093f8ab7ca1830a1f1b2ce08c1f9e5b7c848b15cbdb72694125cd"
 foreign_markers = ["relais:begin", "greenlift:begin"]
 order = ["decisions", "greengate", "greenbelay", "router", "conform", "greensummit", "workflow", "design", "beacon-sender"]
 
@@ -279,7 +279,7 @@ agents = [
 bin = "retro-weekly"
 [part.tool.release]
 repo = "greenharness/skills"
-version = "0.39.0"
+version = "0.40.0"
 [part.tool.release.sha256]
 aarch64-apple-darwin = "98e9db1ed50d50f080cc3835cfc449cbe947031a4260b0ff689c9694f3c8ccf6"
 x86_64-apple-darwin = "98e9db1ed50d50f080cc3835cfc449cbe947031a4260b0ff689c9694f3c8ccf6"
