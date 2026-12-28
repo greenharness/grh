@@ -15,3 +15,7 @@ pins, so installing v0.41.0 needs grh 0.16.23.
 ## Code review
 
 - grh: none — a version pin and release notes
+
+## Implementation review
+
+- implementation-review: approve, round 1, no findings. `catalog_tarball` passes: the pinned tarball matches its sha256 and the catalog.
