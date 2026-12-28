@@ -5,6 +5,15 @@ section is missing here.
 
 ## Unreleased
 
+## v0.16.23
+
+- The skills pin moves to v0.41.0 (was v0.40.0), and `retro-weekly` moves to
+  0.41.0. Run `grh install greengate workflow` to place them.
+- `merge-when-green` merges in turn: a green PR whose base moved waits in a
+  line kept on the remote, without CI, then rebases once and merges. The line's
+  push needs greengate 6.27.0 or later, and grh still pins an older one:
+  upgrade greengate first. Without it the skill works as before.
+
 ## v0.16.22
 
 - The skills pin moves to v0.40.0 (was v0.39.0), and `retro-weekly` moves to
