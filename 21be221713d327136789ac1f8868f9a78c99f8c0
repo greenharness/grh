@@ -1,0 +1,14 @@
+greensummit-v2
+tree d76a100bd8f571ebcaaa5673537c1e65007b88a2
+gates ci-main-rust
+platform x86_64-linux
+canon 659543bc365865beaf2b21abe56c20fb1f1e51da
+canon-version 9c3548a2906bcdfbda96f56ce1ecb8fbeed6a3bb
+greengate main-sign
+
+-----BEGIN SSH SIGNATURE-----
+U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgES8qNMwfBb4bL+t5U8SQaLptBa
+F0bUue3xnMqAhLIpcAAAALZ3JlZW5zdW1taXQAAAAAAAAABnNoYTUxMgAAAFMAAAALc3No
+LWVkMjU1MTkAAABATBFTZ5eQ3oif+qXXd9KdwEfRlM6vkMjYXp/EOKQoxL5fu9hSLVW69F
+Zz1ymHo6eiL0hlXOYtHsyDCDZIn7QaAA==
+-----END SSH SIGNATURE-----
