@@ -1,5 +1,5 @@
 ---
-status: active
+status: done
 branch: prog/follow-ups/f513-grh-consistency-test-names-each-part
 repos: [grh]
 adrs: []
@@ -44,12 +44,18 @@ are named `no-skill` and `no-agent`. The loop assertion already prints
 `part.name()`; the two message assertions print it too.
 
 ## Phases
-- [ ] Phase 1: name the parts and print the name: `src/skills.rs`
+- [x] Phase 1: name the parts and print the name: `src/skills.rs`
 
 ## Verification
 - `cargo test skills::` passes, with the same test count as before.
+  Observed: 12 passed, 0 failed; the diff adds and removes no test.
 - Breaking one expected message locally prints the part's name in the failure;
   the break is not committed.
+  Observed: breaking the `bad_agent` message panicked with `left == right failed: no-agent`; restored.
+
+## Implementation review
+implementation-review: approve-with-changes; phase ticked and results recorded, both fixed (22k, 12 s).
+lang:rust: approve; no findings (16k, 8 s).
 
 ## Full reviews (reference)
 backend, lang:rust, tui, unix: approve, no findings (15-19k tokens, 11-14 s each).
