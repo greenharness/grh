@@ -471,9 +471,9 @@ mod tests {
     #[test]
     fn missing_is_empty_exactly_when_files_for_succeeds() {
         let e = env();
-        let bad = Part::bundled("p".into(), "s".into(), vec!["alp".into()], vec![]);
+        let bad = Part::bundled("no-skill".into(), "s".into(), vec!["alp".into()], vec![]);
         let bad_agent = Part::bundled(
-            "p".into(),
+            "no-agent".into(),
             "s".into(),
             vec!["alpha".into()],
             vec!["gone-agent".into()],
@@ -487,10 +487,17 @@ mod tests {
             Err(Exit::Failed(m)) => m,
             _ => String::new(),
         };
-        assert_eq!(msg(&bad), "the skills release has no skills/alp/");
+        assert_eq!(
+            msg(&bad),
+            "the skills release has no skills/alp/",
+            "{}",
+            bad.name()
+        );
         assert_eq!(
             msg(&bad_agent),
-            "the skills release has no agents/gone-agent.md"
+            "the skills release has no agents/gone-agent.md",
+            "{}",
+            bad_agent.name()
         );
     }
 
